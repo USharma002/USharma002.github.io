@@ -272,7 +272,7 @@ $$
 
 where $\mathbf{n}$ is the surface normal and $\theta$ the angle between the normal and $\omega$.
 
-{{< figure src="/images/path_tracing/radiometry/radiance.svg" id="fig-radiance" caption="Illustration of the terms used in the definition of radiance: the differential solid angle $\mathrm{d}\sigma(\omega)$ subtended on the unit sphere $\mathbb{S}^2$, the surface area element $\mathrm{d}A(x)$, and the projected area element $\mathrm{d}A^{\perp}(x)$ obtained by foreshortening $\mathrm{d}A(x)$ through $\lvert\cos\theta\rvert$. (Figure 3.1 from Vicini [[20]](#ref-20), reproduced with permission.)" width="85%" >}}
+{{< figure src="/images/path_tracing/radiometry/radiance.svg" id="fig-radiance" caption="Illustration of the terms used in the definition of radiance: the differential solid angle $\mathrm{d}\sigma(\omega)$ subtended on the unit sphere $\mathbb{S}^2$, the surface area element $\mathrm{d}A(x)$, and the projected area element $\mathrm{d}A^{\perp}(x)$ obtained by foreshortening $\mathrm{d}A(x)$ through $\lvert\cos\theta\rvert$. (Image by Vicini [[20]](#ref-20))" width="85%" >}}
 
 {{< figref "fig-radiance" >}} shows how the terms fit together. **This is where the cosine term in the rendering equation comes from.** The factor $\lvert\cos\theta\rvert = \lvert\omega\cdot\mathbf{n}\rvert$ accounts for **foreshortening**: incident light at a grazing angle spreads over a larger surface patch.
 
@@ -602,7 +602,7 @@ $$
   <span class="term-key" style="opacity:0.7;">geometry, visibility, measure</span>
 </div>
 
-{{< figure src="/images/path_tracing/rendering_equation/vicini_scattering.svg" id="fig-vicini-scattering" caption="Light scattering at a surface point $x$: incident radiance arriving from direction $\omega_i$ is attenuated by the BSDF $f_s$ before being reflected in direction $\omega_o$. (Vicini [[20]](#ref-20), Fig. 3.2, reproduced with the author's permission)" width="70%" >}}
+{{< figure src="/images/path_tracing/rendering_equation/vicini_scattering.svg" id="fig-vicini-scattering" caption="Light scattering at a surface point $x$: incident radiance arriving from direction $\omega_i$ is attenuated by the BSDF $f_s$ before being reflected in direction $\omega_o$. (Image by Vicini [[20]](#ref-20))" width="70%" >}}
 
 Throughout these notes, light-carrying quantities are shown in <span class="term-light" style="font-weight:600;">orange</span> and
 scattering quantities in <span class="term-bsdf" style="font-weight:600;">blue</span>, so the recursive structure stays visible as the
@@ -795,7 +795,7 @@ $$
 
 with $\theta$ and $\theta'$ the angles between the segment and the surface normals at its two ends, and the **visibility function** $V(x \leftrightarrow x')$ equal to 0 if a surface intersects the segment and 1 otherwise. $G$ is symmetric in its two arguments. (Vicini's Eq. 3.18 writes the geometry term as $G(x \leftrightarrow x')$; since the integral is over $x''$ and his angles are measured at $x'$ and $x''$, it is $G(x' \leftrightarrow x'')$.)
 
-{{< figure src="/images/path_tracing/paths/vicini_three_point.svg" id="fig-three-point" caption="Geometry of the three-point form: light from $x''$ is scattered at $x'$ towards $x$. $\cos\theta$ and $\cos\theta'$ are the two cosines in $G(x' \leftrightarrow x'')$. (Vicini [[20]](#ref-20), Fig. 3.5, reproduced with the author's permission)" width="70%" >}}
+{{< figure src="/images/path_tracing/paths/vicini_three_point.svg" id="fig-three-point" caption="Geometry of the three-point form: light from $x''$ is scattered at $x'$ towards $x$. $\cos\theta$ and $\cos\theta'$ are the two cosines in $G(x' \leftrightarrow x'')$. (Image by Vicini [[20]](#ref-20))" width="70%" >}}
 
 **Change of variables.** At $x'$ with normal $\mathbf{n}$, let $x''$ be the first surface point in direction $\omega_i$, with normal $\mathbf{n}'$, so $\cos\theta = \omega_i \cdot \mathbf{n}$ and $\cos\theta' = -\omega_i \cdot \mathbf{n}'$:
 
@@ -1081,7 +1081,7 @@ $$
 
 with the visibility $V$ included in each $G$ as in $\eqref{eq:G}$. There is one emission factor, one importance factor, a BSDF at every interior vertex and a geometry term on every edge.
 
-{{< figure src="/images/path_tracing/paths/vicini_path_contribution.svg" id="fig-path-contribution" caption="The terms of the measurement contribution function for a path of length 3: one factor per vertex ($W_e$, $f_s$, $L_e$) and one geometry term per edge. Vicini numbers the vertices from the camera, $x_0$, to the light, $x_3$, the reverse of $\eqref{eq:contribution}$. (Vicini [[20]](#ref-20), Fig. 3.6, reproduced with the author's permission)" width="90%" >}}
+{{< figure src="/images/path_tracing/paths/vicini_path_contribution.svg" id="fig-path-contribution" caption="The terms of the measurement contribution function for a path of length 3: one factor per vertex ($W_e$, $f_s$, $L_e$) and one geometry term per edge. Vicini numbers the vertices from the camera, $x_0$, to the light, $x_3$, the reverse of $\eqref{eq:contribution}$. (Image by Vicini [[20]](#ref-20))" width="90%" >}}
 
 Veach lists what this buys over the integral-equation forms:
 
@@ -1952,7 +1952,7 @@ $$
 
 where $G$ includes the visibility, evaluated by the shadow ray. This is the same integral $P(\bar{y}_n)$ estimated by a second technique. A path tracer that uses both must not add both at full weight, or direct light is counted twice. Either the emission found by BSDF sampling is dropped whenever NEE was used at the previous vertex, or the two are combined with [multiple importance sampling](#mis-in-a-path-tracer), which is what PBRT's path integrator does.
 
-{{< figure src="/images/path_tracing/algorithm/vicini_path_tracing.svg" id="fig-vicini-path-tracing" caption="Path tracing with next event estimation. Starting from the camera at $x_0$, the path is built by alternately sampling a direction $\omega_i$ and intersecting the ray with the scene. At each vertex $x_i$, next event estimation samples a point $x_i^e$ on the light source and traces a shadow ray to it to check for occlusion; the shadow ray from $x_1$ is blocked by the wall. (Vicini [[20]](#ref-20), Fig. 3.14, reproduced with the author's permission)" width="90%" >}}
+{{< figure src="/images/path_tracing/algorithm/vicini_path_tracing.svg" id="fig-vicini-path-tracing" caption="Path tracing with next event estimation. Starting from the camera at $x_0$, the path is built by alternately sampling a direction $\omega_i$ and intersecting the ray with the scene. At each vertex $x_i$, next event estimation samples a point $x_i^e$ on the light source and traces a shadow ray to it to check for occlusion; the shadow ray from $x_1$ is blocked by the wall. (Image by Vicini [[20]](#ref-20))" width="90%" >}}
 
 **Same measure.** To use light sampling alongside BSDF sampling, both densities must be over the same measure. BSDF sampling gives a density per unit solid angle, $p_b(\omega)$. Light sampling picks a point $y$ on the light per unit area, $p_A(y)$. Inverting $\eqref{eq:pdf-sigma-to-A}$ converts it to the solid-angle density of the direction $\omega$ from the shading point $x$ towards $y$:
 
@@ -4868,7 +4868,7 @@ Using $\lvert\omega_i \cdot \mathbf{N}_g\rvert$ instead in the shading formula k
 
 19. <span id="ref-19"></span>Dinh, Laurent, David Krueger, and Yoshua Bengio. *"NICE: Non-linear Independent Components Estimation."* *ICLR Workshop*, 2015. [https://arxiv.org/abs/1410.8516](https://arxiv.org/abs/1410.8516).
 
-20. <span id="ref-20"></span>Vicini, Delio. *"Efficient and Accurate Physically-Based Differentiable Rendering."* *EPFL PhD Thesis No. 9008*, 2022. [https://dvicini.github.io/phdthesis/](https://dvicini.github.io/phdthesis/). *The radiometry section of these notes follows Chapter 3 closely, reproduced with the author's permission.*
+20. <span id="ref-20"></span>Vicini, Delio. *"Efficient and Accurate Physically-Based Differentiable Rendering."* *EPFL PhD Thesis No. 9008*, 2022. [https://dvicini.github.io/phdthesis/](https://dvicini.github.io/phdthesis/). *The radiometry section of these notes follows Chapter 3 closely.*
 
 21. <span id="ref-21"></span>Lu, Haolin, Wesley Chang, Trevor Hedstrom, and Tzu-Mao Li. *"Real-Time Path Guiding Using Bounding Voxel Sampling."* *ACM Transactions on Graphics (TOG)*, vol. 43, no. 4, Article 125, July 2024. [https://doi.org/10.1145/3658203](https://doi.org/10.1145/3658203).
 
