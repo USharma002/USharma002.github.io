@@ -39,7 +39,8 @@ const DT = Math.PI / 2 / R, DP = Math.PI / (C - 1), H = 0.85, DECADES = 3;
 const $ = id => document.getElementById(id);
 const glc = $('gl'), ov = $('ov');
 const gl = glc.getContext('webgl', { antialias: true, alpha: true });
-let logScale = false, mat = D.materials[0], si = 9, sheets = [], fmax = 1, pts = [];
+const DEFAULT_MAT = 1;                                          // Rough plastic (GGX, alpha 0.1)
+let logScale = false, mat = D.materials[DEFAULT_MAT], si = 9, sheets = [], fmax = 1, pts = [];
 const cam = { az: -1.15, el: 0.5, dist: 3.9 };
 
 // ---- data -----------------------------------------------------------------------------------------------
@@ -265,6 +266,7 @@ function colourBar() {
 
 // ---- controls -------------------------------------------------------------------------------------------
 D.materials.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m.name; $('mat').appendChild(o); });
+$('mat').value = DEFAULT_MAT;
 $('ang').max = D.thetaO.length - 1;
 $('mat').onchange = e => { mat = D.materials[+e.target.value]; pts = []; buildSheets(); };
 $('ang').oninput = e => { si = +e.target.value; pts = []; buildSheets(); };
