@@ -15,7 +15,7 @@ summary: "about"
     alt="Utkarsh Sharma" 
     class="profile-image">
   <h2 class="profile-name">Utkarsh Sharma</h2>
-  <p class="profile-title">MTech @ CSA, <br>IISc Bangalore</p>
+  <p class="profile-title">ML Engineer @ Netradyne<br>M.Tech, IISc Bangalore</p>
   
   <!-- CV Button -->
   <a href="/CV/CV_Utkarsh_Sharma.pdf" class="cv-download-button">
@@ -27,7 +27,7 @@ summary: "about"
   <div class="bio-section">
     <h3 style="margin-bottom: 0.5rem; font-size: 1.8rem;">About Me</h3>
     <p style="line-height: 1.7; font-size: 1.05rem; margin-bottom: 1rem; color: var(--content, #444);">
-      I'm a Master's student at the <strong>Indian Institute of Science</strong>, passionate about <strong>Computer Vision</strong>, <strong>Computer Graphics</strong>, and <strong>Deep Learning</strong>.
+      I'm a Machine Learning Engineer at <strong>Netradyne</strong> and an M.Tech graduate of the <strong>Indian Institute of Science</strong>. My interests are <strong>physically based and differentiable rendering</strong>, <strong>path guiding</strong>, <strong>light transport</strong> and <strong>inverse graphics</strong>.
     </p>
     <p style="line-height: 1.7; font-size: 1.05rem; color: var(--content, #444);">
       This site is where I share my thoughts, research, and projects. 
@@ -36,6 +36,11 @@ summary: "about"
       <a href="https://www.linkedin.com/in/utkarsh-sharma-83883a216/" class="social-icon linkedin-icon" aria-label="LinkedIn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z"/>
+        </svg>
+      </a>
+      <a href="https://github.com/USharma002" class="social-icon github-icon" aria-label="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
         </svg>
       </a>
       <a href="mailto:utkarshsharma1in100@gmail.com" class="social-icon email-icon" aria-label="Email">
@@ -62,7 +67,7 @@ summary: "about"
       <img src="/images/about/futaba.gif" alt="Futaba Renderer Hover" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;">
     </div>
     <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Futaba Renderer (WIP)</h4>
+      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Futaba Renderer</h4>
       <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
         A high-performance physically based renderer written in C++ and CUDA.
         The project focuses on clean architecture, GPU acceleration, and advanced rendering techniques.
@@ -112,6 +117,7 @@ summary: "about"
       </p>
       <div class="about-project-actions">
         <a href="https://github.com/USharma002/py-neural-path-guiding" class="about-project-action" target="_blank">Project Link</a>
+        <a href="/posts/neural-importance-sampling-path-tracing" class="about-project-action">Blog Post</a>
       </div>
     </div>
   </div>
@@ -150,21 +156,6 @@ summary: "about"
       <div class="about-project-actions">
         <a href="https://usharma002.github.io/posts/transformer-model/" class="about-project-action">Blog Post</a>
       </div>
-    </div>
-  </div>
-
-  <!-- Neural Denoiser Project Placeholder -->
-  <div class="project-container" style="display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 2.5rem; opacity: 0.4;">
-    <div class="project-img-hover" style="position: relative; width: 200px; height: 150px; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
-      <img src="https://gpuopen.com/images/neural_supersampling_and_denoising_for_real-time_path_tracing-html-_images-Picture3.DkEknTxE.jpg" alt="Denoiser Static" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;">
-      <img src="https://gpuopen.com/images/neural_supersampling_and_denoising_for_real-time_path_tracing-html-_images-Picture3.DkEknTxE.jpg" alt="Denoiser GIF" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;">
-    </div>
-    <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Neural Denoiser (Coming Soon)</h4>
-      <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
-        Developing deep learning-based denoising methods for photorealistic path tracing.
-        <br><span style="font-style: italic; color: #888;">(Private now, going public soon)</span>
-      </p>
     </div>
   </div>
 </section>
@@ -252,6 +243,8 @@ summary: "about"
 
 .linkedin-icon { background-color: #0A66C2; }
 .email-icon { background-color: #EA4335; }
+.github-icon { background-color: #24292f; }
+.dark .github-icon, .dark .github-icon:hover { background-color: #e6e6e6; color: #24292f; }
 
 .project-container {
   display: flex !important;

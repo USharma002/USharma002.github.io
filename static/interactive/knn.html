@@ -1,493 +1,138 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3-delaunay/6.0.4/d3-delaunay.min.js"></script>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--theme);
-            color: var(--page-text, #212529);
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
-        
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-        
-        .controls {
-            margin-bottom: 1.5rem;
-            padding: 1.25rem;
-            background: var(--card-bg, #f8f9fa);
-            border-radius: 8px;
-            border: 1px solid var(--border-color, #dee2e6);
-        }
-        
-        .slider-row {
-            display: flex;
-            align-items: center;
-            margin: 0.75rem 0;
-            gap: 1rem;
-        }
-        
-        .slider-row label {
-            min-width: 150px;
-            font-weight: 600;
-            color: var(--page-text, #212529);
-            font-size: 0.95rem;
-        }
-        
-        .slider-row input[type="range"] {
-            flex: 1;
-            height: 6px;
-            border-radius: 3px;
-            background: var(--border-color, #dee2e6);
-            outline: none;
-            -webkit-appearance: none;
-        }
-        
-        .slider-row input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #2E86AB;
-            cursor: pointer;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-        
-        .slider-row input[type="range"]::-moz-range-thumb {
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #2E86AB;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-        
-        .slider-row span {
-            min-width: 50px;
-            font-size: 1rem;
-            color: #2E86AB;
-            font-weight: 600;
-            text-align: right;
-        }
-        
-        .input-row {
-            display: flex;
-            align-items: center;
-            margin: 0.75rem 0;
-            gap: 1rem;
-        }
-        
-        .input-row label {
-            min-width: 150px;
-            font-weight: 600;
-            color: var(--page-text, #212529);
-            font-size: 0.95rem;
-        }
-        
-        .input-row input[type="number"] {
-            width: 100px;
-            padding: 0.5rem;
-            border: 1px solid var(--border-color, #dee2e6);
-            border-radius: 4px;
-            font-size: 0.95rem;
-            background: var(--card-bg, white);
-            color: var(--page-text, #212529);
-        }
-        
-        .resample-btn {
-            padding: 0.6rem 1.5rem;
-            background: #2E86AB;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: background 0.2s;
-            margin-left: auto;
-        }
-        
-        .resample-btn:hover {
-            background: #236b8a;
-        }
-        
-        .resample-btn:active {
-            transform: scale(0.98);
-        }
-        
-        .viz-container {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
-            margin-top: 1.5rem;
-        }
-        
-        .plot-container {
-            background: var(--card-bg, white);
-            border-radius: 8px;
-            border: 1px solid var(--border-color, #dee2e6);
-            padding: 1rem;
-            transition: background-color 0.3s ease, border-color 0.3s ease;
-        }
-        
-        .plot-title {
-            text-align: center;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            color: var(--page-text, #212529);
-            font-size: 0.95rem;
-        }
-        
-        svg {
-            display: block;
-            width: 100%;
-            height: auto;
-        }
-        
-        .true-boundary {
-            fill: none;
-            stroke: black;
-            stroke-width: 3;
-            stroke-dasharray: 5,5;
-        }
-        
-        .data-point {
-            stroke: black;
-            stroke-width: 1.5;
-        }
-        
-        .legend {
-            display: flex;
-            justify-content: center;
-            gap: 2rem;
-            margin-top: 1rem;
-            font-size: 0.85rem;
-        }
-        
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 3px;
-            border: 1px solid #333;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>k-nearest neighbours</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Source+Code+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="/interactive/pt/embed.css">
+<style>
+  body { padding: 6px 4px; }
+  .row { margin-bottom: 8px; }
+  input[type=range] { width: 160px; }
+  input[type=number] { width: 70px; }
+  .panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .panel .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .panel canvas { width: 100%; aspect-ratio: 1; border: 1px solid var(--border); }
+  .readout { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
+  .dash { display: inline-block; width: 18px; border-top: 2px dashed var(--text); vertical-align: middle; margin-right: 5px; }
+  .ramp { display: inline-block; width: 60px; height: 9px; vertical-align: -1px; margin: 0 4px; }
+  i { font-family: var(--serif); }
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="controls">
-            <div class="slider-row">
-                <label>Number of Neighbors (K):</label>
-                <input type="range" id="k-slider" min="1" max="50" value="8" oninput="updateVisualization()">
-                <span id="k-value">8</span>
-            </div>
-            <div class="input-row">
-                <label>Number of Data Points:</label>
-                <input type="number" id="n-points" min="10" max="500" value="100" step="10">
-                <button class="resample-btn" onclick="resampleData()">Resample Data</button>
-            </div>
-        </div>
-        
-        <div class="viz-container">
-            <div class="plot-container">
-                <div class="plot-title">Voronoi Cells with KNN Decision Boundary</div>
-                <svg id="voronoi-plot" viewBox="0 0 400 400"></svg>
-            </div>
-            
-            <div class="plot-container">
-                <div class="plot-title">Training Data (True Classes)</div>
-                <svg id="data-plot" viewBox="0 0 400 400"></svg>
-            </div>
-            
-            <div class="plot-container">
-                <div class="plot-title">Prediction Certainty Heat Map</div>
-                <svg id="heatmap-plot" viewBox="0 0 400 400"></svg>
-            </div>
-        </div>
-        
-        <div class="legend">
-            <div class="legend-item">
-                <div class="legend-color" style="background: rgb(0,0,255);"></div>
-                <span>Class 0 (Below Boundary)</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: rgb(255,0,0);"></div>
-                <span>Class 1 (Above Boundary)</span>
-            </div>
-        </div>
-    </div>
-    
-    <script>
-        // Detect theme from parent Hugo page
-        function detectTheme() {
-            try {
-                const parentBody = window.parent.document.body;
-                const computedStyle = window.getComputedStyle(parentBody);
-                const bgColor = computedStyle.backgroundColor;
-                
-                // Parse RGB to determine if dark or light
-                const rgb = bgColor.match(/\d+/g);
-                if (rgb) {
-                    const brightness = (parseInt(rgb[0]) * 299 + parseInt(rgb[1]) * 587 + parseInt(rgb[2]) * 114) / 1000;
-                    const isDark = brightness < 128;
-                    
-                    // Set CSS custom properties based on theme
-                    if (isDark) {
-                        document.documentElement.style.setProperty('--page-bg', '#1a1a1a');
-                        document.documentElement.style.setProperty('--page-text', '#e4e4e4');
-                        document.documentElement.style.setProperty('--text-secondary', '#a0a0a0');
-                        document.documentElement.style.setProperty('--card-bg', '#2d2d2d');
-                        document.documentElement.style.setProperty('--border-color', '#404040');
-                    } else {
-                        document.documentElement.style.setProperty('--page-bg', '#ffffff');
-                        document.documentElement.style.setProperty('--page-text', '#212529');
-                        document.documentElement.style.setProperty('--text-secondary', '#6c757d');
-                        document.documentElement.style.setProperty('--card-bg', '#f8f9fa');
-                        document.documentElement.style.setProperty('--border-color', '#dee2e6');
-                    }
-                    
-                    return isDark;
-                }
-            } catch (e) {
-                console.log('Using default theme (cannot access parent)');
-            }
-            return false;
-        }
-        
-        // Initial theme detection
-        let isDarkMode = detectTheme();
-        
-        // Watch for theme changes in parent
-        setInterval(() => {
-            const newIsDark = detectTheme();
-            if (newIsDark !== isDarkMode) {
-                isDarkMode = newIsDark;
-                updateVisualization();
-            }
-        }, 1000);
-        
-        const width = 400;
-        const height = 400;
-        const xScale = d3.scaleLinear().domain([-3, 3]).range([0, width]);
-        const yScale = d3.scaleLinear().domain([-3, 3]).range([height, 0]);
-        
-        // Generate dataset
-        function boundaryFunc(x) {
-            return -x - 1.0 * Math.sin(2 * x) + 1.0 * Math.cos(2.5 * x);
-        }
-        
-        function generateData(n = 100) {
-            const data = [];
-            for (let i = 0; i < n; i++) {
-                const x = Math.random() * 6 - 3;
-                const y = Math.random() * 6 - 3;
-                const label = y > boundaryFunc(x) ? 1 : 0;
-                data.push({x, y, label});
-            }
-            return data;
-        }
-        
-        const trainingData = generateData(100);
-        
-        // Resample data function
-        function resampleData() {
-            const n = parseInt(document.getElementById('n-points').value);
-            if (n < 10 || n > 500) {
-                alert('Please enter a value between 10 and 500');
-                return;
-            }
-            trainingData.length = 0;
-            generateData(n).forEach(d => trainingData.push(d));
-            updateVisualization();
-        }
-        
-        // KNN classifier
-        function knnPredict(point, k) {
-            const distances = trainingData.map(d => ({
-                dist: Math.sqrt((d.x - point.x) ** 2 + (d.y - point.y) ** 2),
-                label: d.label
-            }));
-            
-            distances.sort((a, b) => a.dist - b.dist);
-            const neighbors = distances.slice(0, k);
-            const sum = neighbors.reduce((acc, n) => acc + n.label, 0);
-            const prob1 = sum / k;
-            
-            return {
-                label: prob1 >= 0.5 ? 1 : 0,
-                prob1: prob1,
-                certainty: Math.abs(prob1 - 0.5) * 2
-            };
-        }
-        
-        // Generate grid for predictions
-        function generateGrid(resolution = 50) {
-            const grid = [];
-            for (let i = 0; i < resolution; i++) {
-                for (let j = 0; j < resolution; j++) {
-                    const x = -3 + (i / resolution) * 6;
-                    const y = -3 + (j / resolution) * 6;
-                    grid.push({x, y});
-                }
-            }
-            return grid;
-        }
-        
-        // Draw true boundary
-        function drawBoundary(svg, useThemeColor = true) {
-            const textColor = getComputedStyle(document.body).getPropertyValue('--page-text') || '#212529';
-            
-            const boundaryPoints = [];
-            for (let i = 0; i <= 100; i++) {
-                const x = -3 + (i / 100) * 6;
-                const y = boundaryFunc(x);
-                if (y >= -3 && y <= 3) {
-                    boundaryPoints.push({x, y});
-                }
-            }
-            
-            const line = d3.line()
-                .x(d => xScale(d.x))
-                .y(d => yScale(d.y));
-            
-            svg.append("path")
-                .datum(boundaryPoints)
-                .attr("class", "true-boundary")
-                .attr("stroke", useThemeColor ? textColor : '#000000')
-                .attr("d", line);
-        }
-        
-        function updateVisualization() {
-            const k = parseInt(document.getElementById('k-slider').value);
-            document.getElementById('k-value').textContent = k;
-            
-            // Get current theme colors
-            const svgBg = getComputedStyle(document.body).getPropertyValue('--card-bg') || 'white';
-            const textColor = getComputedStyle(document.body).getPropertyValue('--page-text') || '#212529';
-            const borderColor = getComputedStyle(document.body).getPropertyValue('--border-color') || '#dee2e6';
-            
-            // Clear all plots
-            d3.select("#voronoi-plot").selectAll("*").remove();
-            d3.select("#data-plot").selectAll("*").remove();
-            d3.select("#heatmap-plot").selectAll("*").remove();
-            
-            // Add background rectangles to SVGs
-            [d3.select("#voronoi-plot"), d3.select("#heatmap-plot")].forEach(svg => {
-                svg.append("rect")
-                    .attr("width", width)
-                    .attr("height", height)
-                    .attr("fill", svgBg);
-            });
-            
-            // Middle plot always has white background
-            d3.select("#data-plot").append("rect")
-                .attr("width", width)
-                .attr("height", height)
-                .attr("fill", "white");
-            
-            // Plot 1: Voronoi cells with KNN predictions
-            const svg1 = d3.select("#voronoi-plot");
-            
-            // Create Voronoi diagram
-            const delaunay = d3.Delaunay.from(trainingData, d => xScale(d.x), d => yScale(d.y));
-            const voronoi = delaunay.voronoi([0, 0, width, height]);
-            
-            // Draw Voronoi cells colored by prediction
-            trainingData.forEach((d, i) => {
-                const cell = voronoi.cellPolygon(i);
-                if (cell) {
-                    const pred = knnPredict(d, k);
-                    const baseColor = pred.label === 1 ? [255, 0, 0] : [0, 0, 255];
-                    const color = baseColor.map(c => c * pred.certainty + 255 * (1 - pred.certainty));
-                    
-                    svg1.append("path")
-                        .attr("d", "M" + cell.join("L") + "Z")
-                        .attr("fill", `rgb(${color[0]},${color[1]},${color[2]})`)
-                        .attr("stroke", borderColor)
-                        .attr("stroke-width", 0.5)
-                        .attr("opacity", 0.6);
-                }
-            });
-            
-            drawBoundary(svg1);
-            
-            // Draw training points
-            svg1.selectAll(".training-point")
-                .data(trainingData)
-                .join("circle")
-                .attr("class", "data-point")
-                .attr("cx", d => xScale(d.x))
-                .attr("cy", d => yScale(d.y))
-                .attr("r", 3)
-                .attr("fill", d => d.label === 1 ? "rgb(255,0,0)" : "rgb(0,0,255)");
-            
-            // Plot 2: Original data
-            const svg2 = d3.select("#data-plot");
-            drawBoundary(svg2);
-            
-            svg2.selectAll(".data-point")
-                .data(trainingData)
-                .join("circle")
-                .attr("class", "data-point")
-                .attr("cx", d => xScale(d.x))
-                .attr("cy", d => yScale(d.y))
-                .attr("r", 4)
-                .attr("fill", d => d.label === 1 ? "rgb(255,0,0)" : "rgb(0,0,255)");
-            
-            // Plot 3: Heat map
-            const svg3 = d3.select("#heatmap-plot");
-            const grid = generateGrid(80);
-            
-            const colorScale = d3.scaleSequential(d3.interpolateViridis)
-                .domain([0, 1]);
-            
-            const cellSize = width / 80;
-            
-            grid.forEach(point => {
-                const pred = knnPredict(point, k);
-                svg3.append("rect")
-                    .attr("x", xScale(point.x) - cellSize/2)
-                    .attr("y", yScale(point.y) - cellSize/2)
-                    .attr("width", cellSize)
-                    .attr("height", cellSize)
-                    .attr("fill", colorScale(pred.certainty))
-                    .attr("opacity", 0.8);
-            });
-            
-            drawBoundary(svg3);
-            
-            // Draw training points
-            svg3.selectAll(".data-point")
-                .data(trainingData)
-                .join("circle")
-                .attr("class", "data-point")
-                .attr("cx", d => xScale(d.x))
-                .attr("cy", d => yScale(d.y))
-                .attr("r", 2.5)
-                .attr("fill", d => d.label === 1 ? "rgb(255,0,0)" : "rgb(0,0,255)")
-                .attr("opacity", 0.6);
-        }
-        
-        // Initial render
-        updateVisualization();
-    </script>
+<div class="row">
+  <div class="grp"><i>K</i> <input type="range" id="k" min="1" max="50" step="1" value="8"><b id="kV"></b></div>
+  <div class="grp">points <input type="number" id="n" min="10" max="500" step="10" value="100"></div>
+  <button id="resample">resample</button>
+</div>
+<div class="panels">
+  <div class="panel"><div class="t"><i>K</i>-NN prediction, Voronoi cells</div><canvas id="c0"></canvas></div>
+  <div class="panel"><div class="t">training data</div><canvas id="c1"></canvas></div>
+  <div class="panel"><div class="t">certainty |2<i>p</i> − 1|</div><canvas id="c2"></canvas></div>
+</div>
+<div class="readout" id="key"></div>
+<script src="/interactive/pt/embed.js"></script>
+<script>
+// Points are uniform on [-3, 3]^2 and labelled 1 above the curve y = -x - sin 2x + cos 2.5x, else 0.
+// K-NN predicts p = (number of class-1 points among the K nearest) / K, class 1 if p >= 0.5.
+const $ = id => document.getElementById(id);
+const boundary = x => -x - Math.sin(2 * x) + Math.cos(2.5 * x);
+let data = [];
+
+function generate(n) {
+  data = [];
+  for (let i = 0; i < n; i++) { const x = Math.random() * 6 - 3, y = Math.random() * 6 - 3; data.push({ x, y, label: y > boundary(x) ? 1 : 0 }); }
+}
+function knn(x, y, k) {
+  const d = data.map(p => [(p.x - x) ** 2 + (p.y - y) ** 2, p.label]).sort((a, b) => a[0] - b[0]);
+  let s = 0; for (let i = 0; i < k; i++) s += d[i][1];
+  return s / k;
+}
+function rgb(hex) {
+  if (hex.startsWith('rgb')) return hex.match(/\d+/g).slice(0, 3).map(Number);
+  const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+// raster panels are computed at a fixed resolution and scaled up
+const RES = 180;
+function raster(cv, fill) {
+  const off = document.createElement('canvas'); off.width = off.height = RES;
+  const ox = off.getContext('2d'), img = ox.createImageData(RES, RES);
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const c = fill(i, j), o = 4 * (j * RES + i);
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  ox.putImageData(img, 0, 0);
+  const ctx = PT.fit(cv), s = cv.clientWidth;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, s, s);
+  return ctx;
+}
+function overlay(ctx, s, r, alpha) {
+  const c = PT.c, X = x => (x + 3) / 6 * s, Y = y => (3 - y) / 6 * s;
+  ctx.beginPath();
+  for (let i = 0; i <= 200; i++) { const x = -3 + 6 * i / 200, y = boundary(x); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+  ctx.save(); ctx.rect(0, 0, s, s); ctx.clip();
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = c.text; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
+  for (const p of data) {
+    ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), r, 0, 2 * Math.PI);
+    ctx.fillStyle = PT.alpha(p.label ? c.accent : c.accent2, alpha); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function draw() {
+  const c = PT.c, k = Math.min(+$('k').value, data.length), bg = rgb(c.bg), col = [rgb(c.accent2), rgb(c.accent)];
+  $('kV').textContent = $('k').value;
+  const toX = i => -3 + 6 * (i + 0.5) / RES, toY = j => 3 - 6 * (j + 0.5) / RES;
+
+  // 1. Voronoi cells: each pixel takes the K-NN prediction of its nearest training point
+  const pred = data.map(p => knn(p.x, p.y, k));
+  const near = new Int32Array(RES * RES);
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const x = toX(i), y = toY(j); let b = 0, bd = Infinity;
+    for (let q = 0; q < data.length; q++) { const d = (data[q].x - x) ** 2 + (data[q].y - y) ** 2; if (d < bd) { bd = d; b = q; } }
+    near[j * RES + i] = b;
+  }
+  const edge = rgb(c.muted);
+  let ctx = raster($('c0'), (i, j) => {
+    const q = near[j * RES + i];
+    if ((i + 1 < RES && near[j * RES + i + 1] !== q) || (j + 1 < RES && near[(j + 1) * RES + i] !== q)) return mix(bg, edge, 0.5);
+    const p = pred[q], cert = Math.abs(2 * p - 1);
+    return mix(bg, col[p >= 0.5 ? 1 : 0], 0.15 + 0.5 * cert);
+  });
+  overlay(ctx, $('c0').clientWidth, 3, 1);
+
+  // 2. training data
+  ctx = PT.fit($('c1'));
+  overlay(ctx, $('c1').clientWidth, 3.6, 1);
+
+  // 3. certainty |2p - 1| on a grid
+  const G = 80, cert = new Float32Array(G * G);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) cert[j * G + i] = Math.abs(2 * knn(-3 + 6 * (i + 0.5) / G, 3 - 6 * (j + 0.5) / G, k) - 1);
+  const hot = rgb(c.text);
+  ctx = raster($('c2'), (i, j) => mix(bg, hot, 0.45 * cert[Math.floor(j * G / RES) * G + Math.floor(i * G / RES)]));
+  overlay(ctx, $('c2').clientWidth, 2.4, 0.55);
+
+  $('key').innerHTML =
+    `<span><span class="dot" style="background:${c.accent2}"></span>class 0 (below the curve)</span>` +
+    `<span><span class="dot" style="background:${c.accent}"></span>class 1 (above)</span>` +
+    `<span><span class="dash"></span>true boundary</span>` +
+    `<span>certainty 0<span class="ramp" style="background:linear-gradient(to right, ${c.bg}, ${PT.alpha(c.text, 0.45)})"></span>1</span>`;
+}
+
+let pending = false;
+const request = () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; draw(); }); } };
+$('k').oninput = request;
+$('resample').onclick = () => {
+  const el = $('n'), n = Math.max(10, Math.min(500, Math.round(+el.value / 10) * 10 || 100));
+  el.value = n; generate(n); request();
+};
+PT.onTheme(request);
+new ResizeObserver(request).observe(document.querySelector('.panels'));
+generate(100); request();
+</script>
 </body>
 </html>

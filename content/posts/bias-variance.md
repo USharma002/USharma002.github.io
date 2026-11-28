@@ -282,13 +282,7 @@ width="100%"
 
 *Experiment with polynomial degree and regularization below:*
 
-<iframe src="/interactive/bias_variance.html"
-        width="100%"
-        height="850"
-        data-aspect="900/850"
-        frameborder="0"
-        style="border-radius:8px;">
-</iframe>
+<iframe src="/interactive/bias_variance.html" title="Bias and variance of polynomial fits" width="100%" height="520" frameborder="0"></iframe>
 
 ---
 
@@ -368,12 +362,7 @@ width="100%"
 
 #### K-Nearest Neighbor Interactive Example
 
-<iframe src="/interactive/knn.html"
-        width="100%"
-        height="570"
-        frameborder="0"
-        style="border-radius:8px; min-width: 900px;">
-</iframe>
+<iframe src="/interactive/knn.html" title="k-nearest neighbours" width="100%" height="370" frameborder="0"></iframe>
 
 ---
 

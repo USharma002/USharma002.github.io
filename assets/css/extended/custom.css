@@ -21,8 +21,7 @@
     max-width: 100%;
     min-width: 0 !important;
     margin: 1.5rem auto !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px !important;
+    border: none !important;          /* widgets read as part of the page, not as boxes */
     box-sizing: border-box;
 }
 

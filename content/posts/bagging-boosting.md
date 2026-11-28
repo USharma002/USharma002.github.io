@@ -1,9 +1,9 @@
 ---
 author: ["Utkarsh Sharma"]
-title: "Bagging and Boosting"
+title: "Bagging and Random Forests"
 date: "2025-11-08"
-description: "Explore bagging and boosting in machine learning, including variance reduction, bias management, and ensemble classifier construction"
-summary: "Explore bagging and boosting in machine learning, including variance reduction, bias management, and ensemble classifier construction"
+description: "Variance reduction with ensembles: the bias-variance decomposition, the variance of a bagged estimator, and random forests"
+summary: "Variance reduction with ensembles: the bias-variance decomposition, the variance of a bagged estimator, and random forests"
 tags: ["Bias-Variance", "Model Generalization", "Machine Learning"]
 categories: ["machine-learning", "statistics"]
 series: ["Notes"]
@@ -12,9 +12,6 @@ TocOpen: true
 math: true
 ---
 
-<span style="color:red;font-weight:700;font-size:1.05em">
-This post is a work in progress and may be updated or expanded soon!
-</span>
 
 
 ## Bias Variance Decomposition
@@ -404,7 +401,3 @@ There are two main reasons for this:
 
    Decision trees do not require much preprocessing.  
    Features can have **different scales, magnitudes, or units**, and trees will still perform well.
-
-<span style="color:crimson;font-weight:700">
-This post or widget may be updated further - more notes, findings, and background will appear here!
-</span>
