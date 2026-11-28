@@ -1,520 +1,105 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interactive PCA Visualization</title>
-    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
-    <style>
-        :root {
-            --bg: #ffffff;
-            --panel: #f8f9fa;
-            --text: #1f2937;
-            --text-sub: #6b7280;
-            --border: #d1d5db;
-            --accent: #e67e22;
-            --pc1: #111827;
-            --pc2: #6b7280;
-            --point: #1f77b4;
-            --rec1: #ff7f0e;
-            --rec2: #2ca02c;
-            --error1: rgba(255, 127, 14, 0.70);
-            --error2: rgba(44, 160, 44, 0.62);
-            --plot-grid: #e5e7eb;
-            --plot-bg: #ffffff;
-        }
-
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            min-height: 100%;
-            overflow-x: hidden;
-            overflow-y: auto;
-            background: var(--bg);
-            color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            transition: background-color 0.25s ease, color 0.25s ease;
-        }
-
-        .wrap {
-            width: 100%;
-            min-height: 100%;
-            height: auto;
-            display: grid;
-            grid-template-rows: auto auto minmax(620px, 1fr) auto;
-            gap: 8px;
-            padding: 10px;
-            box-sizing: border-box;
-        }
-
-        .title {
-            font-size: 15px;
-            font-weight: 700;
-            margin: 0;
-            color: var(--text);
-        }
-
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px 12px;
-            align-items: center;
-            padding: 10px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--panel);
-        }
-
-        button {
-            background: var(--accent);
-            color: #fff;
-            border: none;
-            border-radius: 6px;
-            padding: 7px 12px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        button:hover { filter: brightness(0.95); }
-
-        .check {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            color: var(--text);
-            user-select: none;
-        }
-        .check input { accent-color: var(--accent); }
-
-        #plot {
-            width: 100%;
-            height: 100%;
-            min-height: 620px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--plot-bg);
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(120px, 1fr));
-            gap: 8px;
-            font-size: 12.5px;
-        }
-        .stat {
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--panel);
-            padding: 8px 10px;
-            line-height: 1.35;
-            color: var(--text-sub);
-        }
-        .stat b {
-            color: var(--text);
-            font-weight: 700;
-        }
-
-        @media (max-width: 760px) {
-            .stats { grid-template-columns: 1fr; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCA reconstruction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Source+Code+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="/interactive/pt/embed.css">
+<style>
+  body { padding: 6px 4px; }
+  .row { margin-bottom: 6px; }
+  svg { width: 100%; height: auto; user-select: none; }
+  svg text { font-family: var(--serif); font-style: italic; font-size: 15px; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .readout { border-top: 1px solid var(--border); padding-top: 4px; display: flex; flex-wrap: wrap; gap: 0 18px; }
+  i { font-family: var(--serif); }
+</style>
 </head>
 <body>
-<div class="wrap">
-    <p class="title">PCA Reconstruction, Axes, and Error</p>
-
-    <div class="controls">
-        <button id="regenBtn" type="button">Generate Random Points</button>
-        <label class="check"><input type="checkbox" id="showPC1" checked> Show PC1 Axis</label>
-        <label class="check"><input type="checkbox" id="showPC2" checked> Show PC2 Axis</label>
-        <label class="check"><input type="checkbox" id="showRec1" checked> Show PC1 Reconstruction</label>
-        <label class="check"><input type="checkbox" id="showRec2" checked> Show PC2 Reconstruction</label>
-        <label class="check"><input type="checkbox" id="showErr" checked> Show Error Segments</label>
-    </div>
-
-    <div id="plot"></div>
-
-    <div class="stats">
-        <div class="stat" id="varianceStat"></div>
-        <div class="stat" id="errorStat"></div>
-        <div class="stat" id="preserveStat"></div>
-    </div>
+<div class="row">
+  <label class="grp"><input type="checkbox" data-k="ax1" checked><span><i>u</i>₁ axis</span></label>
+  <label class="grp"><input type="checkbox" data-k="ax2" checked><span><i>u</i>₂ axis</span></label>
+  <label class="grp"><input type="checkbox" data-k="rec1" checked><span>reconstruct on <i>u</i>₁</span></label>
+  <label class="grp"><input type="checkbox" data-k="rec2"><span>on <i>u</i>₂</span></label>
+  <label class="grp"><input type="checkbox" data-k="err" checked><span>errors</span></label>
+  <button id="regen">new data</button>
 </div>
-
+<svg id="svg" viewBox="0 0 720 360"></svg>
+<div class="readout" id="out"></div>
+<script src="/interactive/pt/embed.js"></script>
 <script>
-    let X = [];
-    let mean = [0, 0];
-    let eigenvectors = [];
-    let eigenvalues = [];
-    let recPC1 = [];
-    let recPC2 = [];
-    let axisLimit = 9.0;
+// 2D PCA with S = (1/N) sum (x - xbar)(x - xbar)^T, as in the post. u1, u2 are the eigenvectors of S
+// (lambda1 >= lambda2); the reconstruction on u_k is x_hat = xbar + (u_k . (x - xbar)) u_k.
+const $ = id => document.getElementById(id);
+const svg = $('svg'), W = 720, H = 360;
+let SC = 24;                                  // pixels per data unit, refit to each data set
+const show = { ax1: true, ax2: true, rec1: true, rec2: false, err: true };
+let X = [], mean = [0, 0], lam = [1, 1], U = [[1, 0], [0, 1]];
 
-    const controls = {
-        regenBtn: document.getElementById('regenBtn'),
-        showPC1: document.getElementById('showPC1'),
-        showPC2: document.getElementById('showPC2'),
-        showRec1: document.getElementById('showRec1'),
-        showRec2: document.getElementById('showRec2'),
-        showErr: document.getElementById('showErr')
-    };
+function randn() { const a = Math.max(1e-12, Math.random()), b = Math.random(); return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b); }
+function generate() {
+  const n = 60, t = Math.random() * Math.PI, sa = 2.3 + Math.random() * 1.3, sb = 0.6 + Math.random() * 0.8;
+  const c = Math.cos(t), s = Math.sin(t);
+  X = [];
+  for (let i = 0; i < n; i++) { const a = randn() * sa, b = randn() * sb; X.push([a * c - b * s, a * s + b * c]); }
+  const n2 = X.length;
+  mean = [0, 0]; for (const p of X) { mean[0] += p[0] / n2; mean[1] += p[1] / n2; }
+  let xx = 0, xy = 0, yy = 0;
+  for (const p of X) { const dx = p[0] - mean[0], dy = p[1] - mean[1]; xx += dx * dx / n2; xy += dx * dy / n2; yy += dy * dy / n2; }
+  const tr = xx + yy, det = xx * yy - xy * xy, d = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+  lam = [tr / 2 + d, tr / 2 - d];
+  const ev = l => { const v = Math.abs(xy) > 1e-12 ? [xy, l - xx] : (Math.abs(l - xx) < 1e-12 ? [1, 0] : [0, 1]); const m = Math.hypot(v[0], v[1]); return [v[0] / m, v[1] / m]; };
+  U = [ev(lam[0]), ev(lam[1])];
+  let mx = 1e-9, my = 1e-9;
+  for (const p of X) { mx = Math.max(mx, Math.abs(p[0] - mean[0])); my = Math.max(my, Math.abs(p[1] - mean[1])); }
+  SC = Math.min((W / 2 - 30) / mx, (H / 2 - 20) / my);
+}
+const px = p => [W / 2 + SC * (p[0] - mean[0]), H / 2 - SC * (p[1] - mean[1])];
+const seg = (a, b, col, extra = '') => `<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}" stroke="${col}" fill="none" ${extra}/>`;
+const proj = (p, u) => { const a = (p[0] - mean[0]) * u[0] + (p[1] - mean[1]) * u[1]; return [mean[0] + a * u[0], mean[1] + a * u[1]]; };
 
-    function applyTheme(isDark) {
-        const root = document.documentElement.style;
-        if (isDark) {
-            root.setProperty('--bg', '#1a1a1a');
-            root.setProperty('--panel', '#252525');
-            root.setProperty('--text', '#e5e7eb');
-            root.setProperty('--text-sub', '#9ca3af');
-            root.setProperty('--border', '#3f3f46');
-            root.setProperty('--accent', '#e67e22');
-            root.setProperty('--pc1', '#f3f4f6');
-            root.setProperty('--pc2', '#a1a1aa');
-            root.setProperty('--plot-grid', '#3f3f46');
-            root.setProperty('--plot-bg', '#1f1f1f');
-        } else {
-            root.setProperty('--bg', '#ffffff');
-            root.setProperty('--panel', '#f8f9fa');
-            root.setProperty('--text', '#1f2937');
-            root.setProperty('--text-sub', '#6b7280');
-            root.setProperty('--border', '#d1d5db');
-            root.setProperty('--accent', '#e67e22');
-            root.setProperty('--pc1', '#111827');
-            root.setProperty('--pc2', '#6b7280');
-            root.setProperty('--plot-grid', '#e5e7eb');
-            root.setProperty('--plot-bg', '#ffffff');
-        }
-    }
+function axis(u, col, sub, dash) {
+  const L = 900 / SC, a = px([mean[0] - L * u[0], mean[1] - L * u[1]]), b = px([mean[0] + L * u[0], mean[1] + L * u[1]]);
+  const k = (u[1] < 0 ? -1 : 1) * 150 / SC, t = px([mean[0] + k * u[0], mean[1] + k * u[1]]);
+  return seg(a, b, col, `stroke-width="1.5"${dash ? ' stroke-dasharray="6 5"' : ''}`) +
+    `<text x="${(t[0] + 8).toFixed(1)}" y="${(t[1] - 6).toFixed(1)}" fill="${col}">u<tspan font-size="11" dy="4">${sub}</tspan></text>`;
+}
 
-    function detectThemeFromParent() {
-        try {
-            const parentBody = window.parent.document.body;
-            const style = window.getComputedStyle(parentBody);
-            const rgb = (style.backgroundColor || '').match(/\d+/g);
-            if (!rgb || rgb.length < 3) return;
-            const b = (parseInt(rgb[0], 10) * 299 + parseInt(rgb[1], 10) * 587 + parseInt(rgb[2], 10) * 114) / 1000;
-            applyTheme(b < 128);
-            updatePlot();
-        } catch (e) {
-            // If cross-origin or unavailable, keep defaults.
-        }
-    }
+function draw() {
+  const c = PT.c;
+  let back = '', err = '', pts = '', rec = '', rmse = [0, 0];
+  if (show.ax2) back += axis(U[1], c.muted, 2, true);
+  if (show.ax1) back += axis(U[0], c.text, 1, false);
+  const cols = [c.accent, c.c3];
+  for (const p of X) {
+    const P = px(p);
+    pts += `<circle cx="${P[0].toFixed(1)}" cy="${P[1].toFixed(1)}" r="4" fill="${PT.alpha(c.accent2, 0.85)}"/>`;
+    [0, 1].forEach(k => {
+      const h = proj(p, U[k]);
+      rmse[k] += ((p[0] - h[0]) ** 2 + (p[1] - h[1]) ** 2) / X.length;
+      if (!show['rec' + (k + 1)]) return;
+      const Hh = px(h);
+      if (show.err) err += seg(P, Hh, PT.alpha(cols[k], 0.55), 'stroke-width="1"');
+      rec += k === 0
+        ? `<circle cx="${Hh[0].toFixed(1)}" cy="${Hh[1].toFixed(1)}" r="3.2" fill="${cols[k]}"/>`
+        : `<rect x="${(Hh[0] - 3).toFixed(1)}" y="${(Hh[1] - 3).toFixed(1)}" width="6" height="6" fill="${cols[k]}" transform="rotate(45 ${Hh[0].toFixed(1)} ${Hh[1].toFixed(1)})"/>`;
+    });
+  }
+  const m = px(mean);
+  const marks = `<path d="M${m[0] - 6} ${m[1]}h12M${m[0]} ${m[1] - 6}v12" stroke="${c.text}" stroke-width="1.6"/>` +
+    `<text x="${m[0] - 10}" y="${m[1] + 20}" text-anchor="end" fill="${c.text}">x̄</text>`;
+  svg.innerHTML = back + err + pts + rec + marks;
+  const tr = lam[0] + lam[1];
+  $('out').innerHTML =
+    `<span><span class="k">explained variance:</span> <i>u</i>₁ ${(100 * lam[0] / tr).toFixed(1)}%, <i>u</i>₂ ${(100 * lam[1] / tr).toFixed(1)}%</span>` +
+    `<span><span class="k">RMSE of reconstruction:</span> on <i>u</i>₁ ${Math.sqrt(rmse[0]).toFixed(3)}, on <i>u</i>₂ ${Math.sqrt(rmse[1]).toFixed(3)}</span>` +
+    `<span><span class="acc2">●</span> <span class="k">data</span>&ensp;<span class="acc">●</span> <span class="k">on <i>u</i>₁</span>&ensp;<span style="color:var(--c3)">◆</span> <span class="k">on <i>u</i>₂</span></span>`;
+}
 
-    function randn() {
-        const u1 = Math.max(1e-12, Math.random());
-        const u2 = Math.random();
-        return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    }
-
-    function generateNewData() {
-        const n = 70;
-        const angle = Math.random() * Math.PI;
-        const sx = 2.3 + Math.random() * 1.8;
-        const sy = 1.0 + Math.random() * 1.2;
-        const tx = (Math.random() - 0.5) * 1.6;
-        const ty = (Math.random() - 0.5) * 1.6;
-
-        const c = Math.cos(angle);
-        const s = Math.sin(angle);
-        X = [];
-        for (let i = 0; i < n; i++) {
-            const u = randn() * sx;
-            const v = randn() * sy;
-            const x = u * c - v * s + tx;
-            const y = u * s + v * c + ty;
-            X.push([x, y]);
-        }
-
-        // Normalize spread so x/y range stays comparable across random draws.
-        let mx = 0, my = 0;
-        for (let i = 0; i < X.length; i++) {
-            mx += X[i][0];
-            my += X[i][1];
-        }
-        mx /= X.length;
-        my /= X.length;
-
-        let maxAbs = 1e-9;
-        for (let i = 0; i < X.length; i++) {
-            const cx = X[i][0] - mx;
-            const cy = X[i][1] - my;
-            maxAbs = Math.max(maxAbs, Math.abs(cx), Math.abs(cy));
-        }
-
-        const targetAbs = 6.2;
-        const scale = targetAbs / maxAbs;
-        for (let i = 0; i < X.length; i++) {
-            X[i][0] = (X[i][0] - mx) * scale + tx;
-            X[i][1] = (X[i][1] - my) * scale + ty;
-        }
-
-        computePCA();
-        updatePlot();
-    }
-
-    function computePCA() {
-        const N = X.length;
-        let sumX = 0, sumY = 0;
-        for (const p of X) {
-            sumX += p[0];
-            sumY += p[1];
-        }
-        mean = [sumX / N, sumY / N];
-
-        const centered = X.map(p => [p[0] - mean[0], p[1] - mean[1]]);
-
-        let xx = 0, xy = 0, yy = 0;
-        for (const p of centered) {
-            xx += p[0] * p[0];
-            xy += p[0] * p[1];
-            yy += p[1] * p[1];
-        }
-        xx /= (N - 1);
-        xy /= (N - 1);
-        yy /= (N - 1);
-
-        const trace = xx + yy;
-        const det = xx * yy - xy * xy;
-        const disc = Math.max(0, trace * trace - 4 * det);
-        const lA = (trace + Math.sqrt(disc)) / 2;
-        const lB = (trace - Math.sqrt(disc)) / 2;
-
-        function normalized(v) {
-            const n = Math.hypot(v[0], v[1]) || 1;
-            return [v[0] / n, v[1] / n];
-        }
-
-        let vA, vB;
-        if (Math.abs(xy) > 1e-12) {
-            vA = normalized([xy, lA - xx]);
-            vB = normalized([xy, lB - xx]);
-        } else {
-            vA = xx >= yy ? [1, 0] : [0, 1];
-            vB = xx >= yy ? [0, 1] : [1, 0];
-        }
-
-        if (lA >= lB) {
-            eigenvalues = [lA, lB];
-            eigenvectors = [vA, vB];
-        } else {
-            eigenvalues = [lB, lA];
-            eigenvectors = [vB, vA];
-        }
-
-        const pc1 = eigenvectors[0];
-        const pc2 = eigenvectors[1];
-        recPC1 = centered.map(p => {
-            const t = p[0] * pc1[0] + p[1] * pc1[1];
-            return [t * pc1[0] + mean[0], t * pc1[1] + mean[1]];
-        });
-        recPC2 = centered.map(p => {
-            const t = p[0] * pc2[0] + p[1] * pc2[1];
-            return [t * pc2[0] + mean[0], t * pc2[1] + mean[1]];
-        });
-    }
-
-    function computeMetrics() {
-        const n = X.length;
-        let mse1 = 0;
-        let mse2 = 0;
-        for (let i = 0; i < n; i++) {
-            const d1x = X[i][0] - recPC1[i][0];
-            const d1y = X[i][1] - recPC1[i][1];
-            mse1 += d1x * d1x + d1y * d1y;
-
-            const d2x = X[i][0] - recPC2[i][0];
-            const d2y = X[i][1] - recPC2[i][1];
-            mse2 += d2x * d2x + d2y * d2y;
-        }
-        mse1 /= n;
-        mse2 /= n;
-        const rmse1 = Math.sqrt(mse1);
-        const rmse2 = Math.sqrt(mse2);
-
-        const totalVar = Math.max(1e-12, eigenvalues[0] + eigenvalues[1]);
-        const keep1 = (eigenvalues[0] / totalVar) * 100;
-        const keep2 = (eigenvalues[1] / totalVar) * 100;
-        return { mse1, mse2, rmse1, rmse2, keep1, keep2, totalVar };
-    }
-
-    function axisTrace(vec, label, color) {
-        const scale = Math.sqrt((eigenvalues[0] + eigenvalues[1]) * 9.0);
-        return {
-            x: [mean[0] - vec[0] * scale, mean[0] + vec[0] * scale],
-            y: [mean[1] - vec[1] * scale, mean[1] + vec[1] * scale],
-            mode: 'lines',
-            name: label,
-            line: { color, width: 3 },
-            hovertemplate: `${label}<extra></extra>`
-        };
-    }
-
-    function errorTrace(pointsFrom, pointsTo, color, name) {
-        const ex = [];
-        const ey = [];
-        for (let i = 0; i < pointsFrom.length; i++) {
-            ex.push(pointsFrom[i][0], pointsTo[i][0], null);
-            ey.push(pointsFrom[i][1], pointsTo[i][1], null);
-        }
-        return {
-            x: ex,
-            y: ey,
-            mode: 'lines',
-            name,
-            line: { color, width: 1.7, dash: name.indexOf('PC1') !== -1 ? 'dash' : 'dot' },
-            hoverinfo: 'skip'
-        };
-    }
-
-    function updatePlot() {
-        if (!X.length) return;
-
-        const showPC1 = controls.showPC1.checked;
-        const showPC2 = controls.showPC2.checked;
-        const showRec1 = controls.showRec1.checked;
-        const showRec2 = controls.showRec2.checked;
-        const showErr = controls.showErr.checked;
-
-        const p1 = eigenvectors[0];
-        const p2 = eigenvectors[1];
-
-        const traces = [];
-        const style = getComputedStyle(document.documentElement);
-
-        if (showPC1) {
-            traces.push(axisTrace(p1, 'PC1 Axis', style.getPropertyValue('--pc1').trim()));
-        }
-        if (showPC2) {
-            traces.push(axisTrace(p2, 'PC2 Axis', style.getPropertyValue('--pc2').trim()));
-        }
-
-        traces.push({
-            x: X.map(p => p[0]),
-            y: X.map(p => p[1]),
-            mode: 'markers',
-            name: 'Original Data',
-            marker: {
-                size: 8,
-                color: style.getPropertyValue('--point').trim(),
-                line: { color: '#111', width: 1 }
-            }
-        });
-
-        if (showRec1) {
-            traces.push({
-                x: recPC1.map(p => p[0]),
-                y: recPC1.map(p => p[1]),
-                mode: 'markers',
-                name: 'Reconstruction on PC1',
-                marker: {
-                    size: 7,
-                    color: style.getPropertyValue('--rec1').trim(),
-                    line: { color: '#111', width: 1.3 },
-                    symbol: 'circle'
-                }
-            });
-        }
-
-        if (showRec2) {
-            traces.push({
-                x: recPC2.map(p => p[0]),
-                y: recPC2.map(p => p[1]),
-                mode: 'markers',
-                name: 'Reconstruction on PC2',
-                marker: {
-                    size: 7,
-                    color: style.getPropertyValue('--rec2').trim(),
-                    line: { color: '#111', width: 1.3 },
-                    symbol: 'diamond'
-                }
-            });
-        }
-
-        if (showErr && showRec1) {
-            traces.push(errorTrace(X, recPC1, style.getPropertyValue('--error1').trim(), 'PC1 Error'));
-        }
-        if (showErr && showRec2) {
-            traces.push(errorTrace(X, recPC2, style.getPropertyValue('--error2').trim(), 'PC2 Error'));
-        }
-
-        let localMax = 0;
-        for (let i = 0; i < X.length; i++) {
-            localMax = Math.max(
-                localMax,
-                Math.abs(X[i][0]), Math.abs(X[i][1]),
-                Math.abs(recPC1[i][0]), Math.abs(recPC1[i][1]),
-                Math.abs(recPC2[i][0]), Math.abs(recPC2[i][1])
-            );
-        }
-        axisLimit = Math.max(8.0, Math.min(10.0, Math.ceil((localMax + 1.1) * 2) / 2));
-
-        const layout = {
-            margin: { t: 16, b: 44, l: 52, r: 12 },
-            paper_bgcolor: style.getPropertyValue('--plot-bg').trim(),
-            plot_bgcolor: style.getPropertyValue('--plot-bg').trim(),
-            font: { color: style.getPropertyValue('--text').trim(), size: 12 },
-            xaxis: {
-                title: 'Feature 1',
-                zeroline: false,
-                gridcolor: style.getPropertyValue('--plot-grid').trim(),
-                linecolor: style.getPropertyValue('--border').trim(),
-                mirror: true,
-                scaleanchor: 'y',
-                scaleratio: 1,
-                range: [-axisLimit, axisLimit]
-            },
-            yaxis: {
-                title: 'Feature 2',
-                zeroline: false,
-                gridcolor: style.getPropertyValue('--plot-grid').trim(),
-                linecolor: style.getPropertyValue('--border').trim(),
-                mirror: true,
-                range: [-axisLimit, axisLimit]
-            },
-            legend: {
-                orientation: 'h',
-                y: 1.11,
-                x: 0,
-                bgcolor: 'rgba(0,0,0,0)'
-            },
-            hovermode: 'closest'
-        };
-
-        Plotly.react('plot', traces, layout, { responsive: true, displayModeBar: false });
-
-        const m = computeMetrics();
-        document.getElementById('varianceStat').innerHTML =
-            `<b>Explained Variance</b><br>` +
-            `PC1: <b>${m.keep1.toFixed(2)}%</b><br>` +
-            `PC2: <b>${m.keep2.toFixed(2)}%</b>`;
-
-        document.getElementById('errorStat').innerHTML =
-            `<b>Reconstruction Error</b><br>` +
-            `PC1 RMSE: <b>${m.rmse1.toFixed(4)}</b><br>` +
-            `PC2 RMSE: <b>${m.rmse2.toFixed(4)}</b>`;
-
-        document.getElementById('preserveStat').innerHTML =
-            `<b>Data Preserved (1D)</b><br>` +
-            `Along PC1: <b>${m.keep1.toFixed(2)}%</b><br>` +
-            `Along PC2: <b>${m.keep2.toFixed(2)}%</b>`;
-    }
-
-    controls.regenBtn.addEventListener('click', generateNewData);
-    controls.showPC1.addEventListener('change', updatePlot);
-    controls.showPC2.addEventListener('change', updatePlot);
-    controls.showRec1.addEventListener('change', updatePlot);
-    controls.showRec2.addEventListener('change', updatePlot);
-    controls.showErr.addEventListener('change', updatePlot);
-
-    detectThemeFromParent();
-    setInterval(detectThemeFromParent, 1000);
-    generateNewData();
-
-    window.addEventListener('resize', function() {
-        updatePlot();
-    }, { passive: true });
+document.querySelectorAll('input[data-k]').forEach(b => b.onchange = () => { show[b.dataset.k] = b.checked; draw(); });
+$('regen').onclick = () => { generate(); draw(); };
+PT.onTheme(draw);
+generate(); draw();
 </script>
 </body>
 </html>
