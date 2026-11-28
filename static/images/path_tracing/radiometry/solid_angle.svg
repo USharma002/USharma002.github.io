@@ -3,17 +3,18 @@
 <circle cx="70" cy="170" r="55" stroke-dasharray="3 4" opacity="0.55"/>
 <path d="M70 170L368.4 66.8M70 170L431.6 113.2" opacity="0.55"/>
 <path d="M70 170L400 90" stroke-dasharray="6 5" opacity="0.4"/>
-<path d="M121.98 152.02A55 55 0 0 1 124.33 161.46" stroke-width="4"/>
+<path d="M121.98 152.02A55 55 0 0 1 124.33 161.46" stroke-width="5"/>
 <path d="M368.4 66.8L431.6 113.2" stroke-width="3"/>
 <path d="M392.5 58.5L406.7 117.1" stroke-dasharray="5 4"/>
 <path d="M400 90L373.3 126.2" marker-end="url(#sa-arr)"/>
 <path d="M388.1 106.1A20 20 0 0 0 380.6 94.7" stroke-width="1"/>
+<path d="M122.5 150V128" stroke-width="1"/>
 <circle cx="70" cy="170" r="3" fill="#000"/>
 <circle cx="400" cy="90" r="3" fill="#000"/>
 <g fill="#000" stroke="none" font-style="italic">
 <text x="52" y="190">x</text>
 <text x="406" y="84">y</text>
-<text x="134" y="152">dσ(ω)</text>
+<text x="112" y="122">dσ(ω)</text>
 <text x="226" y="110">r</text>
 <text x="436" y="126">dA(y)</text>
 <text x="396" y="46">dA(y) cos θ</text>

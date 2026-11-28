@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 270" width="560" height="270" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="15" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="bt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#000" stroke="none"/></marker></defs>
+<rect x="30" y="135" width="330" height="120" fill="#eeeeee" stroke="none"/>
+<path d="M120 135A75 75 0 0 1 270 135Z" fill="#d6e8f5" stroke="#000"/>
+<path d="M135 135A60 60 0 0 0 255 135Z" fill="#d6e8f5" stroke="#000"/>
+<path d="M30 135L360 135"/>
+<path d="M195 135L195 160" stroke="#888" stroke-dasharray="4 4"/>
+<path d="M195 135L195 35" marker-end="url(#bt-a)"/>
+<path d="M195 135L95 55" marker-end="url(#bt-a)"/>
+<path d="M195 135L290 62" marker-end="url(#bt-a)"/>
+<path d="M195 135L128 232" marker-end="url(#bt-a)"/>
+<circle cx="195" cy="135" r="3" fill="#000" stroke="none"/>
+<g fill="#000" stroke="none">
+<text x="203" y="44" font-weight="bold">n</text>
+<text x="86" y="52" text-anchor="end" font-style="italic">ωₒ</text>
+<text x="298" y="60" font-style="italic">ωᵢ</text>
+<text x="120" y="244" text-anchor="end" font-style="italic">ωₜ</text>
+<text x="207" y="153" font-style="italic">x</text>
+<text x="160" y="124" text-anchor="end" font-style="italic">f<tspan font-size="11" dy="4">r</tspan></text>
+<text x="214" y="174" font-style="italic">f<tspan font-size="11" dy="4">t</tspan></text>
+<text x="40" y="128" font-size="13" fill="#888">η₁</text>
+<text x="40" y="153" font-size="13" fill="#888">η₂</text>
+<text x="380" y="78" font-size="14">BRDF f<tspan font-size="10" dy="4" font-style="italic">r</tspan><tspan dy="-4">: ωᵢ and ωₒ</tspan></text>
+<text x="380" y="96" font-size="14">on the same side</text>
+<text x="380" y="190" font-size="14">BTDF f<tspan font-size="10" dy="4" font-style="italic">t</tspan><tspan dy="-4">: ωᵢ and ωₜ</tspan></text>
+<text x="380" y="208" font-size="14">on opposite sides</text>
+</g>
+</svg>

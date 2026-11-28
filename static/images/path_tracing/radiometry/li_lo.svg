@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 195" width="580" height="195" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="15" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="s5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#000" stroke="none"/></marker></defs>
+<g transform="translate(110 0)">
+<path d="M40 150L380 150"/>
+<path d="M52 150L66 162" stroke="#888" stroke-width="1"/>
+<path d="M76 150L90 162" stroke="#888" stroke-width="1"/>
+<path d="M100 150L114 162" stroke="#888" stroke-width="1"/>
+<path d="M124 150L138 162" stroke="#888" stroke-width="1"/>
+<path d="M148 150L162 162" stroke="#888" stroke-width="1"/>
+<path d="M172 150L186 162" stroke="#888" stroke-width="1"/>
+<path d="M196 150L210 162" stroke="#888" stroke-width="1"/>
+<path d="M220 150L234 162" stroke="#888" stroke-width="1"/>
+<path d="M244 150L258 162" stroke="#888" stroke-width="1"/>
+<path d="M268 150L282 162" stroke="#888" stroke-width="1"/>
+<path d="M292 150L306 162" stroke="#888" stroke-width="1"/>
+<path d="M316 150L330 162" stroke="#888" stroke-width="1"/>
+<path d="M340 150L354 162" stroke="#888" stroke-width="1"/>
+<path d="M364 150L378 162" stroke="#888" stroke-width="1"/>
+<circle cx="210.0" cy="150.0" r="3" fill="#000" stroke="none"/>
+<path d="M210.0 150.0L210.0 62.0" marker-end="url(#s5-a)"/>
+<path d="M210.0 150.0L122.0 78.0" marker-end="url(#s5-a)"/>
+<path d="M210.0 150.0L298.0 78.0" marker-end="url(#s5-a)"/>
+<text x="218.0" y="72.0" text-anchor="start" font-size="15" fill="#000" stroke="none" font-weight="bold">n</text>
+<text x="116.0" y="76.0" text-anchor="end" font-size="15" font-style="italic" fill="#000" stroke="none">ωₒ</text>
+<text x="304.0" y="76.0" text-anchor="start" font-size="15" font-style="italic" fill="#000" stroke="none">ωᵢ</text>
+<text x="210.0" y="182.0" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">x</text>
+<text x="116.0" y="96.0" text-anchor="end" font-size="13" fill="#000" stroke="none">light leaves this way (to the eye)</text>
+<text x="304.0" y="96.0" text-anchor="start" font-size="13" fill="#000" stroke="none">light arrives from here</text>
+</g>
+</svg>
