@@ -6,7 +6,7 @@
 <path d="M15,150 A95,95 0 0 1 205,150Z" fill="#d6e8f5" stroke="#1f77b4"/>
 <path d="M110,150 L110,25" marker-end="url(#a)"/>
 <path d="M110,150 L40.9,92.0" marker-end="url(#a)"/>
-<text x="30.864489008512237" y="85.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">ω<tspan font-size="10" baseline-shift="sub">i</tspan></text>
+<text x="30.864489008512237" y="85.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">ω<tspan font-size="10" baseline-shift="sub">o</tspan></text>
 <text x="110" y="172" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">x</text>
 <text x="110" y="196" text-anchor="middle" font-size="15" fill="#000" stroke="none">diffuse</text>
 <path d="M230,150 L430,150"/>
@@ -15,7 +15,7 @@
 <path d="M330,150 L399.1,92.0" stroke="#1f77b4" stroke-width="2.6" marker-end="url(#a)"/>
 <text x="411.13551099148776" y="91.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#1f77b4" stroke="none">r</text>
 <path d="M330,150 L260.9,92.0" marker-end="url(#a)"/>
-<text x="250.86448900851224" y="85.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">ω<tspan font-size="10" baseline-shift="sub">i</tspan></text>
+<text x="250.86448900851224" y="85.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">ω<tspan font-size="10" baseline-shift="sub">o</tspan></text>
 <text x="330" y="172" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">x</text>
 <text x="330" y="196" text-anchor="middle" font-size="15" fill="#000" stroke="none">specular</text>
 <path d="M450,150 L650,150"/>
@@ -25,7 +25,7 @@
 <path d="M550,150 L550,25" marker-end="url(#a)"/>
 <text x="648.9677776203787" y="73.66897134972345" text-anchor="middle" font-size="15" font-style="italic" fill="#1f77b4" stroke="none">r</text>
 <path d="M550,150 L480.9,92.0" marker-end="url(#a)"/>
-<text x="470.86448900851224" y="85.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">ω<tspan font-size="10" baseline-shift="sub">i</tspan></text>
+<text x="470.86448900851224" y="85.98841822578981" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">ω<tspan font-size="10" baseline-shift="sub">o</tspan></text>
 <text x="550" y="172" text-anchor="middle" font-size="15" font-style="italic" fill="#000" stroke="none">x</text>
 <text x="550" y="196" text-anchor="middle" font-size="15" fill="#000" stroke="none">glossy</text>
 </svg>
