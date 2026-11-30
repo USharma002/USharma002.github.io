@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inverse transform sampling animation</title>
+<link rel="stylesheet" href="/interactive/pt/embed.css">
+<style>
+  body { padding: 4px; }
+  .box { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1; margin: 0 auto; }
+  .box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div class="box"><canvas id="c"></canvas></div>
+<script src="/interactive/pt/embed.js"></script>
+<script>
+// Recreation of "Inverse Transform Sampling Example.gif" (Davidjessop, Wikimedia Commons, CC BY-SA 4.0).
+// U ~ Unif[0,1] (left histogram), X = F^-1(U) for F the CDF of a normal with mean 0.5 and sd 0.1 (curve),
+// X shown in the bottom histogram. 40 samples per frame, 50 bins of width 0.02, looping at N = 49 980.
+const cv = document.getElementById('c');
+const MU = 0.5, SD = 0.1, PER_FRAME = 40, N_MAX = 49980, BINS = 50, FRAME_MS = 33;
+// layout in the GIF's own 360 x 360 pixel frame
+const L = { hx0: 37, x0: 104, x1: 336, y0: 226, y1: 17, yb: 330 };
+const LEFT_PX_PER_COUNT = 52 / 1000, BOTTOM_PX_PER_COUNT = 86 / 4000;
+const BAR = 'rgba(31, 119, 180, 0.5)', CURVE = '#1f77b4';
+
+// standard normal CDF (Abramowitz and Stegun 7.1.26) and its inverse (Acklam's rational approximation)
+function Phi(z) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
+  return z >= 0 ? 0.5 * (1 + e) : 0.5 * (1 - e);
+}
+function PhiInv(p) {
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.3577518672690, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425;
+  if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1 - pl) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  const q = p - 0.5, r = q * q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+
+let hu = new Int32Array(BINS), hx = new Int32Array(BINS), N = 0;
+function reset() { hu.fill(0); hx.fill(0); N = 0; }
+function step() {
+  for (let k = 0; k < PER_FRAME; k++) {
+    const u = Math.random(), x = MU + SD * PhiInv(Math.min(Math.max(u, 1e-12), 1 - 1e-12));
+    hu[Math.min(BINS - 1, Math.floor(u * BINS))]++;
+    if (x >= 0 && x < 1) hx[Math.floor(x * BINS)]++;
+  }
+  N += PER_FRAME;
+}
+
+const X = v => L.x0 + v * (L.x1 - L.x0);               // data x in [0,1] -> pixel
+const Y = v => L.y0 - v * (L.y0 - L.y1);               // data y in [0,1] -> pixel
+function draw() {
+  const c = PT.c, s = cv.clientWidth / 360, ctx = PT.fit(cv, cv.clientWidth, cv.clientWidth);
+  ctx.save(); ctx.scale(s, s);
+  ctx.clearRect(0, 0, 360, 360);
+  const ink = c.text;
+  // histograms: 50 bars each, white gaps like the original
+  const bw = (L.y0 - L.y1) / BINS;
+  ctx.fillStyle = BAR;
+  for (let i = 0; i < BINS; i++) {
+    const len = Math.min(L.x0 - 1 - L.hx0, hu[i] * LEFT_PX_PER_COUNT);
+    if (len > 0) ctx.fillRect(L.hx0 + 1, Y((i + 1) / BINS) + 0.5, len, bw - 1);
+    const h = Math.min(L.yb - L.y0 - 1, hx[i] * BOTTOM_PX_PER_COUNT);
+    if (h > 0) ctx.fillRect(X(i / BINS) + 0.5, L.yb - h, (L.x1 - L.x0) / BINS - 1, h);
+  }
+  // CDF of N(0.5, 0.1)
+  ctx.strokeStyle = CURVE; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let i = 0; i <= 400; i++) { const x = i / 400, y = Phi((x - MU) / SD); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+  ctx.stroke();
+  // axes (black in the original; the page text colour here)
+  ctx.strokeStyle = ink; ctx.lineWidth = 2;
+  ctx.strokeRect(L.x0 - 0.5, L.y1, L.x1 - L.x0 + 0.5, L.y0 - L.y1);                 // CDF box
+  ctx.beginPath();
+  ctx.moveTo(L.x0 - 0.5, L.y0); ctx.lineTo(L.x0 - 0.5, L.yb); ctx.lineTo(L.x1, L.yb);  // bottom histogram spines
+  ctx.moveTo(L.hx0, L.y1); ctx.lineTo(L.hx0, L.y0); ctx.lineTo(L.x0, L.y0);            // left histogram spines
+  ctx.stroke();
+  // ticks and labels
+  ctx.fillStyle = ink; ctx.font = '13px "DejaVu Sans", Verdana, sans-serif'; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let k = 0; k <= 5; k++) {
+    const v = k / 5, y = Y(v);
+    ctx.fillText(v.toFixed(1), L.hx0 - 4, y);
+    ctx.beginPath(); ctx.moveTo(L.x0, y); ctx.lineTo(L.x0 + 3, y); ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let k = 0; k <= 5; k++) {
+    const v = k / 5, x = X(v);
+    ctx.fillText(v.toFixed(1), x, L.yb + 4);
+    ctx.beginPath(); ctx.moveTo(x, L.yb); ctx.lineTo(x, L.yb - 3); ctx.stroke();
+  }
+  ctx.font = '14px "DejaVu Sans", Verdana, sans-serif'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('N = ' + N, (L.x0 + L.x1) / 2, L.y1 - 4);
+  ctx.restore();
+}
+
+let last = 0, running = true;
+function tick(t) {
+  if (!running) return;
+  if (t - last >= FRAME_MS) {
+    last = t;
+    if (N >= N_MAX) reset();
+    step(); draw();
+  }
+  requestAnimationFrame(tick);
+}
+PT.onTheme(draw);
+PT.onVisible(v => { running = v; if (v) requestAnimationFrame(tick); });
+new ResizeObserver(draw).observe(cv.parentElement);
+reset(); step();
+{ const n = +new URLSearchParams(location.search).get('n'); while (n && N < Math.min(n, N_MAX)) step(); }   // ?n=… jumps ahead
+draw(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

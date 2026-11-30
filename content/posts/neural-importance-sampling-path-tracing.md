@@ -358,13 +358,13 @@ With these definitions in place, the quantities in the rendering equation stop b
 
 The rendering equation needs one more ingredient: a description of what a surface does with the light that reaches it. This section follows Veach, Section 3.6, and PBRT, Section 4.3.
 
-**Definition.** Fix a surface point $x$ and an outgoing direction $\omega_o$. Light arriving from a small cone $\mathrm{d}\sigma(\omega_i)$ around $\omega_i$ produces the irradiance
+**Definition.** Let $x \in \mathcal{M}$ be a fixed point on a scene surface and consider the radiance leaving it in a particular direction $\omega_o$, written $L_o(\omega_o)$ with $x$ dropped from the notation. In general $L_o(\omega_o)$ depends on the radiance arriving at $x$ from all directions. Fix one incident direction $\omega_i$ and consider the light arriving from an infinitesimal cone around it, of solid angle $\mathrm{d}\sigma(\omega_i)$. It produces at $x$ the irradiance
 
 $$
-\mathrm{d}E(\omega_i) = {\class{term-light}{L_i(\omega_i)}}\, \mathrm{d}\sigma^{\perp}(\omega_i)
+\mathrm{d}E(\omega_i) = {\class{term-light}{L_i(\omega_i)}}\, \mathrm{d}\sigma^{\perp}(\omega_i),
 $$
 
-at $x$, and contributes some radiance $\mathrm{d}L_o(\omega_o)$ to the light leaving in direction $\omega_o$. Experimentally the two are proportional, $\mathrm{d}L_o(\omega_o) \propto \mathrm{d}E(\omega_i)$, which is the linearity assumption at work. The **bidirectional scattering distribution function** (BSDF) is defined as the constant of proportionality:
+and the surface scatters this light in all directions; let $\mathrm{d}L_o(\omega_o)$ be the part of it that leaves in direction $\omega_o$. Experimentally, increasing $\mathrm{d}E(\omega_i)$, by increasing either $L_i$ or $\mathrm{d}\sigma(\omega_i)$, increases $\mathrm{d}L_o(\omega_o)$ in proportion, $\mathrm{d}L_o(\omega_o) \propto \mathrm{d}E(\omega_i)$, because light behaves linearly. The **bidirectional scattering distribution function** (BSDF) is defined as this constant of proportionality (Veach, Section 3.6):
 
 $$
 \begin{equation}
@@ -373,9 +373,9 @@ $$
 \end{equation}
 $$
 
-In words, it is the observed radiance leaving in direction $\omega_o$ per unit of irradiance arriving from $\omega_i$. Its units are $\mathrm{sr}^{-1}$, and since it is a density it can exceed 1. The arrow shows the direction of light flow. Other sources write the same function as $f_s(x, \omega_i, \omega_o)$ or $f_r$; these notes use $f_s$ for the BSDF and keep $f_r$ for a BRDF.
+That is, $f_s(\omega_i \to \omega_o)$ is the observed radiance leaving in direction $\omega_o$ per unit of irradiance arriving from $\omega_i$, and the arrow $\omega_i \to \omega_o$ gives the direction of light flow. Its units are $\mathrm{sr}^{-1}$, and since it is a density it can exceed 1. Other sources write the same function as $f_s(x, \omega_i, \omega_o)$ or $f_r$; these notes use $f_s$ for the BSDF and keep $f_r$ for a BRDF.
 
-**The scattering equation.** Rearranging $\eqref{eq:bsdf-def}$ and integrating over all incident directions predicts the scattered radiance:
+**The scattering equation.** Integrating $\mathrm{d}L_o(\omega_o) = L_i(\omega_i)\, f_s(\omega_i \to \omega_o)\, \mathrm{d}\sigma^{\perp}(\omega_i)$ over all incident directions predicts $L_o(\omega_o)$ from the incident illumination, the **(surface) scattering equation** (Veach, Section 3.6.1):
 
 $$
 \begin{equation}
@@ -384,9 +384,21 @@ $$
 \end{equation}
 $$
 
-This is the integral inside the rendering equation. The cosine there is not a separate physical law added on top of the BSDF: it is the $\mathrm{d}\sigma^{\perp}$ of the irradiance in the definition.
+For one-sided opaque surfaces it is also called the *reflectance equation* (Cohen and Wallace, cited by Veach). It is the integral inside the rendering equation, and its cosine is the $\mathrm{d}\sigma^{\perp}$ of the irradiance in the definition, not a separate law added on top of the BSDF.
 
-**BRDF and BTDF.** The scattered light is usually split into a reflected and a transmitted part. The **BRDF** $f_r$ is $f_s$ restricted to pairs of directions on the same side of the surface, and the **BTDF** $f_t$ to pairs on opposite sides. The BSDF is the union of two BRDFs (one for each side) and two BTDFs (one for each direction of transmission); its advantage is that one function and one integral over $\mathbb{S}^2$ cover every kind of surface.
+**BRDF and BTDF.** The BSDF is not a standard concept in radiometry; Veach attributes the name to Heckbert (Section 3.6.2). More often the scattered light is split into a reflected and a transmitted part, treated separately: the **bidirectional reflectance distribution function** (BRDF) $f_r$ and the **bidirectional transmittance distribution function** (BTDF) $f_t$. The BRDF is $f_s$ restricted to a smaller domain,
+
+$$
+f_r : \mathcal{H}^2_i \times \mathcal{H}^2_r \to \mathbb{R},
+$$
+
+where $\mathcal{H}^2_i$ and $\mathcal{H}^2_r$ are the *incident* and *reflected* hemispheres. Both are the same set of directions, either the upward hemisphere $\mathcal{H}^2_+$ or the downward one $\mathcal{H}^2_-$. The BTDF is restricted similarly,
+
+$$
+f_t : \mathcal{H}^2_i \times \mathcal{H}^2_t \to \mathbb{R},
+$$
+
+with the transmitted hemisphere $\mathcal{H}^2_t = -\mathcal{H}^2_i$ the complement of $\mathcal{H}^2_i$. The BSDF is therefore the union of two BRDFs (one for each side of the surface) and two BTDFs (one for each direction of transmission). Working with it is simpler: there is one function instead of four, the same equations cover any kind of surface (purely reflective and purely transmissive surfaces are special cases), and it needs no hemispherical domains to define.
 
 {{< 
 figure src="/images/path_tracing/bsdf/brdf_btdf.svg"
@@ -395,19 +407,25 @@ caption="The BSDF at one point $x$ of the interface between two media, split int
 width="100%" 
 >}}
 
-**Properties of physical BRDFs.**
-
-1. **Reciprocity** (symmetry): $f_r(\omega_i \to \omega_o) = f_r(\omega_o \to \omega_i)$ for all pairs of directions.
-2. **Energy conservation**: a surface cannot reflect more energy than it receives,
+**Properties of the BRDF.** The BRDFs of real surfaces have a number of basic properties (Veach, Section 3.6.2). They are **symmetric**,
 
 $$
 \begin{equation}
-\int_{\mathcal{H}^2} f_r(\omega_i \to \omega_o)\, \mathrm{d}\sigma^{\perp}(\omega_o) \le 1 \quad \text{for all } \omega_i .
+f_r(\omega_i \to \omega_o) = f_r(\omega_o \to \omega_i) \quad \text{for all } \omega_i, \omega_o ,
+\label{eq:bsdf-reciprocity}
+\end{equation}
+$$
+
+which is why the notation $f_r(\omega_i \leftrightarrow \omega_o)$ is also used. They also satisfy **energy conservation**,
+
+$$
+\begin{equation}
+\int_{\mathcal{H}^2_o} f_r(\omega_i \to \omega_o)\, \mathrm{d}\sigma^{\perp}(\omega_o) \le 1 \quad \text{for all } \omega_i \in \mathcal{H}^2_i .
 \label{eq:bsdf-energy}
 \end{equation}
 $$
 
-The integral in $\eqref{eq:bsdf-energy}$ is the fraction of the light arriving from $\omega_i$ that is reflected, the **reflectance** or **albedo** $\rho$ (PBRT's hemispherical-directional reflectance $\rho_{hd}$).
+Nicodemus et al. (1977) and Cohen and Wallace (1993) explain these properties further. The integral in $\eqref{eq:bsdf-energy}$ is the fraction of the light arriving from $\omega_i$ that is reflected, the **reflectance** or **albedo** $\rho$ (PBRT's hemispherical-directional reflectance $\rho_{hd}$).
 
 These two conditions are specific to reflection. A BTDF is not symmetric in general, since radiance changes when light is refracted. This matters for any algorithm that traces paths from the light as well as from the camera, because light and importance then obey different scattering rules. Veach handles it with the **adjoint BSDF**, $f_s^*(\omega_i \to \omega_o) = f_s(\omega_o \to \omega_i)$, which is the one to use for importance transport and for scattering particles traced from the light. The general reciprocity and energy-conservation conditions are derived in the [appendix](#non-symmetric-bsdfs-and-refraction).
 
@@ -628,6 +646,8 @@ $$
 
 where $x_{\mathcal{M}}(x, \omega)$ is the **ray-casting function**, which returns the first point of $\mathcal{M}$ visible from $x$ in direction $\omega$.
 
+{{< figure src="/images/path_tracing/rendering_equation/ray_casting.svg" id="fig-ray-casting" caption="The ray-casting function. All scene surfaces together form $\mathcal{M}$. A direction $\omega_i$ from the hemisphere $\Omega$ at $x$ is followed to the first surface point it meets, $x_{\mathcal{M}}(x, \omega_i)$, and the radiance arriving at $x$ is the radiance leaving that point back towards $x$: ${\class{term-light}{L_i(x, \omega_i)}} = {\class{term-light}{L_o(x_{\mathcal{M}}(x, \omega_i), -\omega_i)}}$. A point $y$ further along the same line is also on $\mathcal{M}$ but hidden from $x$, $V(x \leftrightarrow y) = 0$: the directional form never reaches it, which is why the surface-area form below needs the visibility term." width="85%" >}}
+
 Substituting 2 and 3 into 1 removes ${\class{term-light}{L_i}}$ and leaves a single unknown, the exitant radiance, on both sides:
 
 $$
@@ -640,12 +660,12 @@ $$
 Veach calls this the **light transport equation**. It is the same equation as above, written over the whole sphere with a BSDF so that it covers transmission too; for an opaque surface the BSDF is zero below the surface and the domain reduces to the hemisphere $\Omega$. The unknown appears both outside and inside the integral. That is the precise sense in which the equation is recursive, and it is why it is solved by repeated substitution (the [Neumann series](#neumann-series-expansion) below) and not by a single integration.
 
 #### Rendering Equation Visualization
-We can write this one big integral slightly differently as
+Writing $L_e(x)$ for the light emitted at each vertex, the one big integral can be written slightly differently as
 $$
-L(x\to v)={\class{term-light}{E_x}}+
+L_o(x, \omega_o)={\class{term-light}{L_e(x)}}+
 \int_{\Omega} {\class{term-bsdf}{f_s}}
 \left(
-  {\class{term-light}{E_{x'}}}
+  {\class{term-light}{L_e(x')}}
   +
   \int_{\Omega'} {\class{term-bsdf}{f_s'}} \cdots \cos(\theta_{\omega'})\, d\omega'
 \right)
@@ -656,10 +676,10 @@ Which we can expand to get
 
 $$
 \begin{aligned}
-L(x\to v) &= {\class{term-light}{E_x}} \\
-&\quad + \int_{\Omega} {\class{term-bsdf}{f_s}}\,{\class{term-light}{E_{x'}}}\cos(\theta_{\omega})\,d\omega \\
-&\quad + \int_{\Omega} {\class{term-bsdf}{f_s}} \int_{\Omega'} {\class{term-bsdf}{f_s'}}\,{\class{term-light}{E_{x''}}}\cos(\theta_{\omega'})\cos(\theta_{\omega})\,d\omega'\,d\omega \\
-&\quad + \int_{\Omega} {\class{term-bsdf}{f_s}} \int_{\Omega'} {\class{term-bsdf}{f_s'}} \int_{\Omega''} {\class{term-bsdf}{f_s''}}\,{\class{term-light}{E_{x'''}}}\cos(\theta_{\omega''})\cos(\theta_{\omega'})\cos(\theta_{\omega})\,d\omega''\,d\omega'\,d\omega \\
+L_o(x, \omega_o) &= {\class{term-light}{L_e(x)}} \\
+&\quad + \int_{\Omega} {\class{term-bsdf}{f_s}}\,{\class{term-light}{L_e(x')}}\cos(\theta_{\omega})\,d\omega \\
+&\quad + \int_{\Omega} {\class{term-bsdf}{f_s}} \int_{\Omega'} {\class{term-bsdf}{f_s'}}\,{\class{term-light}{L_e(x'')}}\cos(\theta_{\omega'})\cos(\theta_{\omega})\,d\omega'\,d\omega \\
+&\quad + \int_{\Omega} {\class{term-bsdf}{f_s}} \int_{\Omega'} {\class{term-bsdf}{f_s'}} \int_{\Omega''} {\class{term-bsdf}{f_s''}}\,{\class{term-light}{L_e(x''')}}\cos(\theta_{\omega''})\cos(\theta_{\omega'})\cos(\theta_{\omega})\,d\omega''\,d\omega'\,d\omega \\
 &\quad + \cdots
 \end{aligned}
 $$
@@ -674,10 +694,10 @@ After expanding the rendering integral, we can easily visualize the components o
     <div class="eq-stack">
     $$
     \begin{aligned}
-    L(x\to v) &= E_x \\
-    &\quad + \int_{\Omega} {\class{term-bsdf}{f_s}}\,E_{x'}\,\cos(\theta_\omega)\,d\omega \\
-    &\quad + \int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,E_{x''}\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega \\
-    &\quad + \int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,E_{x'''}\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega \\
+    L_o(x, \omega_o) &= L_e(x) \\
+    &\quad + \int_{\Omega} {\class{term-bsdf}{f_s}}\,L_e(x')\,\cos(\theta_\omega)\,d\omega \\
+    &\quad + \int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,L_e(x'')\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega \\
+    &\quad + \int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,L_e(x''')\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega \\
     &\quad + \cdots
     \end{aligned}
     $$
@@ -689,10 +709,10 @@ After expanding the rendering integral, we can easily visualize the components o
     <div class="eq-stack">
     $$
     \begin{aligned}
-    L(x\to v) &= \class{mj-current}{E_x} \\
-    &\quad + \class{mj-dim}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,E_{x'}\,\cos(\theta_\omega)\,d\omega} \\
-    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,E_{x''}\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
-    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,E_{x'''}\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
+    L_o(x, \omega_o) &= \class{mj-current}{L_e(x)} \\
+    &\quad + \class{mj-dim}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,L_e(x')\,\cos(\theta_\omega)\,d\omega} \\
+    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,L_e(x'')\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
+    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,L_e(x''')\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
     &\quad + \class{mj-dim}{\cdots}
     \end{aligned}
     $$
@@ -704,10 +724,10 @@ After expanding the rendering integral, we can easily visualize the components o
     <div class="eq-stack">
     $$
     \begin{aligned}
-    L(x\to v) &= \class{mj-dim}{E_x} \\
-    &\quad + \class{mj-current}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,E_{x'}\,\cos(\theta_\omega)\,d\omega} \\
-    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,E_{x''}\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
-    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,E_{x'''}\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
+    L_o(x, \omega_o) &= \class{mj-dim}{L_e(x)} \\
+    &\quad + \class{mj-current}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,L_e(x')\,\cos(\theta_\omega)\,d\omega} \\
+    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,L_e(x'')\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
+    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,L_e(x''')\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
     &\quad + \class{mj-dim}{\cdots}
     \end{aligned}
     $$
@@ -719,10 +739,10 @@ After expanding the rendering integral, we can easily visualize the components o
     <div class="eq-stack">
     $$
     \begin{aligned}
-    L(x\to v) &= \class{mj-dim}{E_x} \\
-    &\quad + \class{mj-dim}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,E_{x'}\,\cos(\theta_\omega)\,d\omega} \\
-    &\quad + \class{mj-current}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,E_{x''}\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
-    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,E_{x'''}\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
+    L_o(x, \omega_o) &= \class{mj-dim}{L_e(x)} \\
+    &\quad + \class{mj-dim}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,L_e(x')\,\cos(\theta_\omega)\,d\omega} \\
+    &\quad + \class{mj-current}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,L_e(x'')\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
+    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,L_e(x''')\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
     &\quad + \class{mj-dim}{\cdots}
     \end{aligned}
     $$
@@ -734,10 +754,10 @@ After expanding the rendering integral, we can easily visualize the components o
     <div class="eq-stack">
     $$
     \begin{aligned}
-    L(x\to v) &= \class{mj-dim}{E_x} \\
-    &\quad + \class{mj-dim}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,E_{x'}\,\cos(\theta_\omega)\,d\omega} \\
-    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,E_{x''}\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
-    &\quad + \class{mj-current}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,E_{x'''}\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
+    L_o(x, \omega_o) &= \class{mj-dim}{L_e(x)} \\
+    &\quad + \class{mj-dim}{\int_{\Omega} {\class{term-bsdf}{f_s}}\,L_e(x')\,\cos(\theta_\omega)\,d\omega} \\
+    &\quad + \class{mj-dim}{\int_{\Omega}\int_{\Omega'} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,L_e(x'')\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega'\,d\omega} \\
+    &\quad + \class{mj-current}{\int_{\Omega}\int_{\Omega'}\int_{\Omega''} {\class{term-bsdf}{f_s}}\,{\class{term-bsdf}{f_s}}'\,{\class{term-bsdf}{f_s}}''\,L_e(x''')\,\cos(\theta_{\omega''})\,\cos(\theta_{\omega'})\,\cos(\theta_\omega)\,d\omega''\,d\omega'\,d\omega} \\
     &\quad + \class{mj-dim}{\cdots}
     \end{aligned}
     $$
@@ -1091,7 +1111,7 @@ Veach lists what this buys over the integral-equation forms:
 4. It gives a single framework for computing the probability density of a path, so the densities with which *different* techniques generate the *same* path can be compared. Multiple importance sampling needs exactly this.
 
 {{< 
-figure src="/images/path_tracing/paths/paths.png"
+figure src="/images/path_tracing/paths/cmu_path_space.svg"
 id="fig-paths"
 caption="Sample paths from path space contributing to the final image"
 width="80%" 
@@ -1113,16 +1133,20 @@ $$
 
 which is unbiased provided $p$ is a density with respect to the same area-product measure $\mu$ that the integral uses. Every unbiased path-sampling algorithm (path tracing, light tracing, bidirectional path tracing) is this one estimator with a different $p$.
 
-**The density of a path.** A density with respect to $\mu$ is a product of one area density per vertex,
+**The density of a path.** A path is generated one vertex at a time, so by the chain rule of probability its density with respect to $\mu$ is a product of one area density per vertex, each conditioned on the vertices generated before it:
 
 $$
 \begin{equation}
-p(\bar{x}) = \prod_{i=0}^{k} p_A(x_i),
+p(\bar{x}) = \prod_{i=0}^{k} p_A(x_i \mid x_0, \ldots, x_{i-1}),
 \label{eq:path-pdf}
 \end{equation}
 $$
 
-where $p_A(x_i)$ is the probability per unit area with which vertex $x_i$ was generated, given the vertices generated before it. Veach's **local path sampling** model has three ways to generate a vertex or an edge:
+where $p_A(x_i \mid x_0, \ldots, x_{i-1})$ is the probability per unit area with which vertex $x_i$ was generated, given the vertices before it, and the first factor is just $p_A(x_0)$. The conditioning is real: a vertex found by sampling a direction at the previous vertex and casting a ray depends on where that vertex is and, through its BSDF, on the direction it was reached from. The indices follow the order in which the vertices were generated; an algorithm that starts at the camera generates them in the reverse order.
+
+{{< figure src="/images/path_tracing/sampling/path_density.svg" id="fig-path-density" caption="A path built one vertex at a time, from $x_0$ on the light to $x_3$ at the camera. Each vertex is generated with an area density conditioned on the vertices before it, and the density of the whole path is the product of these, $\eqref{eq:path-pdf}$." width="85%" >}}
+
+Veach's **local path sampling** model has three ways to generate a vertex or an edge:
 
 1. Sample a vertex from a distribution over surfaces chosen in advance, for example a point on a light source or on the lens. Its area density $p_A$ is known directly.
 2. Sample a direction at an existing vertex $x$, for example from the BSDF, and cast a ray to find the new vertex $x'$.
@@ -1243,6 +1267,10 @@ X = F_X^{-1}(U).
 \end{equation}
 $$
 
+<iframe src="/interactive/inverse_transform_anim.html" title="Inverse transform sampling animation" width="100%" height="460" frameborder="0"></iframe>
+
+<p style="text-align:center; font-size:0.9em; font-style:italic; color:var(--secondary);">Inverse transform sampling generating normally distributed values $X = F^{-1}(U)$ from uniformly distributed ones $U$ (left histogram); the bottom histogram converges to the normal density as $N$ grows. Recreated as a live animation after the GIF by Davidjessop, <a href="https://commons.wikimedia.org/wiki/File:Inverse_Transform_Sampling_Example.gif">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; the recreation is under the same licence.</p>
+
 The inverse $F_X^{-1}$ is called the **quantile function**. When $F_X$ is flat or has jumps, as for a discrete or mixed distribution, the strict inverse does not exist and the **generalized inverse** is used instead:
 
 $$
@@ -1263,7 +1291,7 @@ If $X$ has density $p_X$ and $Y = T(X)$ for a bijection $T$, then
 
 $$
 \begin{equation}
-p_Y(y) = \frac{p_X(x)}{\lvert J_T(x) \rvert},
+p_X(x) = p_Y(y)\, \lvert J_T(x) \rvert, \qquad y = T(x),
 \label{eq:pdf-transform}
 \end{equation}
 $$
@@ -1272,6 +1300,8 @@ where $\lvert J_T \rvert$ is the absolute value of the determinant of the Jacobi
 
 - **Polar coordinates.** $(r, \phi) \mapsto (r\cos\phi, r\sin\phi)$ has Jacobian determinant $r$, so $p(r, \phi) = r\, p(x, y)$.
 - **Spherical coordinates.** By $\eqref{eq:rad-sph}$, a density per unit solid angle and the density of the angles themselves are related by $p(\theta, \phi) = \sin\theta\, p(\omega)$.
+
+{{< figure src="/images/path_tracing/sampling/polar_area.svg" id="fig-polar-area" caption="The polar map $T(r, \phi) = (r\cos\phi, r\sin\phi)$. A cell of area $\mathrm{d}r\,\mathrm{d}\phi$ in the $(r, \phi)$ plane (left) maps to a patch of the $(x, y)$ plane (right) with sides $\mathrm{d}r$ and $r\,\mathrm{d}\phi$, so of area $r\,\mathrm{d}r\,\mathrm{d}\phi$. The factor $r$ is $\lvert J_T \rvert$, and it is why $p(r, \phi) = r\,p(x, y)$." width="95%" >}}
 
 The same rule gives the density of a [normalizing flow](#normalizing-flows-and-nice) in the second half of these notes, where $T$ is a neural network, and the two path-density conversions $\eqref{eq:pdf-sigma-to-A}$ and $\eqref{eq:pdf-sigmaperp-to-A}$ are instances of it.
 
@@ -1283,21 +1313,41 @@ $$
 
 sample $X$ from the marginal by inversion, then sample $Y$ from the conditional given that $X$, again by inversion. This is how a tabulated environment map is sampled, and it is exactly the structure that [Distribution Factorization](#distribution-factorization-2025) asks two networks to predict.
 
-**Worked example: uniform hemisphere.** The target is $p(\omega) = 1/(2\pi)$, so $p(\theta, \phi) = \sin\theta/(2\pi)$. The marginal is $p(\theta) = \int_0^{2\pi} p(\theta,\phi)\, \mathrm{d}\phi = \sin\theta$ and the conditional is $p(\phi \mid \theta) = 1/(2\pi)$. Their CDFs are $P(\theta) = 1 - \cos\theta$ and $P(\phi \mid \theta) = \phi/(2\pi)$. Inverting with two uniform numbers $\xi_1, \xi_2$, and using the fact that $1 - \xi_1$ is as uniform as $\xi_1$:
+**Worked example: uniform hemisphere.** The target is $p(\omega) = 1/(2\pi)$. With two uniform numbers $\xi_1, \xi_2$:
 
 $$
-\theta = \cos^{-1}\xi_1, \qquad \phi = 2\pi\xi_2,
-\qquad
-\omega = \left( \cos(2\pi\xi_2)\sqrt{1-\xi_1^2},\; \sin(2\pi\xi_2)\sqrt{1-\xi_1^2},\; \xi_1 \right).
+\begin{aligned}
+p(\theta, \phi) &= \sin\theta\, p(\omega) = \frac{\sin\theta}{2\pi}
+&& \text{[spherical coordinates]} \\
+p(\theta) &= \int_0^{2\pi} p(\theta, \phi)\, \mathrm{d}\phi = \sin\theta
+&& \text{[marginal]} \\
+p(\phi \mid \theta) &= \frac{p(\theta, \phi)}{p(\theta)} = \frac{1}{2\pi}
+&& \text{[conditional]} \\
+P(\theta) &= \int_0^{\theta} \sin\theta'\, \mathrm{d}\theta' = 1 - \cos\theta, \qquad P(\phi \mid \theta) = \frac{\phi}{2\pi}
+&& \text{[CDFs]} \\
+\theta &= \cos^{-1}(1 - \xi_1) \;\to\; \cos^{-1}\xi_1, \qquad \phi = 2\pi\xi_2
+&& \text{[invert; } 1 - \xi_1 \text{ is as uniform as } \xi_1 \text{]} \\
+\omega &= (\sin\theta\cos\phi,\; \sin\theta\sin\phi,\; \cos\theta) = \left( \sqrt{1-\xi_1^2}\cos 2\pi\xi_2,\; \sqrt{1-\xi_1^2}\sin 2\pi\xi_2,\; \xi_1 \right)
+&& \text{[to Cartesian]}
+\end{aligned}
 $$
 
-**Worked example: cosine-weighted hemisphere.** The target is $p(\omega) = \cos\theta/\pi$, the density that matches the cosine factor of the rendering equation and is the exact importance-sampling density for a Lambertian surface. **Malley's method** samples it with no trigonometry: pick a point uniformly on the unit disc, then project it straight up onto the hemisphere. To see why, a uniform point on the disc has $p(x,y) = 1/\pi$, so $p(r, \phi) = r/\pi$ by the polar rule; it is generated by $r = \sqrt{\xi_1}$, $\phi = 2\pi\xi_2$. The vertical projection sets $\sin\theta = r$, a change of variables $(r, \phi) \mapsto (\theta, \phi)$ with Jacobian determinant $\mathrm{d}r/\mathrm{d}\theta = \cos\theta$, so
+**Worked example: cosine-weighted hemisphere.** The target is $p(\omega) = \cos\theta/\pi$, the density that matches the cosine factor of the rendering equation and is the exact importance-sampling density for a Lambertian surface. **Malley's method** samples it with no trigonometry: pick a point uniformly on the unit disc, then project it straight up onto the hemisphere (PBRT, Section A.5; {{< figref "fig-malley" >}}). The projection sets $\sin\theta = r$:
 
 $$
-p(\theta, \phi) = \cos\theta \cdot \frac{r}{\pi} = \frac{\cos\theta \sin\theta}{\pi}
-\quad\Longrightarrow\quad
-p(\omega) = \frac{p(\theta,\phi)}{\sin\theta} = \frac{\cos\theta}{\pi}.
+\begin{aligned}
+p(x, y) &= \frac{1}{\pi}
+&& \text{[uniform on the unit disc, area } \pi \text{]} \\
+p(r, \phi) &= r\, p(x, y) = \frac{r}{\pi}, \qquad r = \sqrt{\xi_1},\; \phi = 2\pi\xi_2
+&& \text{[polar coordinates; invert } P(r) = r^2 \text{]} \\
+p(\theta, \phi) &= p(r, \phi) \left\lvert \frac{\mathrm{d}r}{\mathrm{d}\theta} \right\rvert = \frac{r}{\pi}\cos\theta = \frac{\cos\theta \sin\theta}{\pi}
+&& \text{[} \eqref{eq:pdf-transform} \text{ with } r = \sin\theta \text{]} \\
+p(\omega) &= \frac{p(\theta, \phi)}{\sin\theta} = \frac{\cos\theta}{\pi}
+&& \text{[spherical coordinates]}
+\end{aligned}
 $$
+
+{{< figure src="/images/path_tracing/sampling/malley.svg" id="fig-malley" caption="Malley's method. Left: points uniform on the unit disc. Right: one slice through the disc, with each point projected straight up onto the hemisphere. Near the rim the hemisphere is steep, so evenly spaced points spread over a tall band of directions: directions near the horizon get few samples, and the density of directions is $\cos\theta/\pi$. (After PBRT [[2]](#ref-2), Section A.5)" width="95%" >}}
 
 ### The Monte Carlo Estimator
 
@@ -1663,7 +1713,20 @@ so the estimator stays unbiased although some samples are never evaluated: the s
 
 **Choosing $q$.** The survival probability is not arbitrary. Since the point is to kill paths that contribute little, $q$ is chosen from the **path throughput** $\beta$, the running product of BSDF-over-PDF factors accumulated so far. A common choice is to continue with probability $q = \min(1, \max(\beta_r, \beta_g, \beta_b))$, the largest colour channel of $\beta$, so a path whose throughput has decayed to $0.1$ survives with probability $0.1$ and is boosted by $10\times$ if it does. Paths carrying full energy are never killed.
 
-**The trade-off.** Russian roulette always *increases* variance, since it replaces a certain contribution with a random one of the same mean. It pays off because it reduces the expected cost per path by more than it raises variance, which is a win in the [efficiency](#measuring-error-and-efficiency) sense defined above. Applying it too aggressively, with survival probability $q$ near 0, produces the characteristic bright-speckle noise of a few surviving paths carrying enormous weights.
+**The trade-off.** Russian roulette never reduces variance (PBRT, Section 2.2.4). With the coin independent of $F$:
+
+$$
+\begin{aligned}
+\mathbb{E}\big[F_{RR}^2\big] &= q \cdot \mathbb{E}\!\left[\frac{F^2}{q^2}\right] + (1 - q) \cdot 0 = \frac{\mathbb{E}[F^2]}{q}
+&& \text{[} \eqref{eq:rr} \text{]} \\
+\mathbb{V}\big[F_{RR}\big] &= \mathbb{E}\big[F_{RR}^2\big] - \mathbb{E}[F_{RR}]^2 = \frac{\mathbb{E}[F^2]}{q} - \mathbb{E}[F]^2
+&& \text{[} \mathbb{E}[F_{RR}] = \mathbb{E}[F] \text{]} \\
+&= \mathbb{V}[F] + \left(\frac{1}{q} - 1\right) \mathbb{E}[F^2]
+&& \text{[} \mathbb{V}[F] = \mathbb{E}[F^2] - \mathbb{E}[F]^2 \text{]}
+\end{aligned}
+$$
+
+The added term is never negative, and it is zero only if $q = 1$ (no roulette) or $F = 0$, so roulette increases variance in every other case, and more so the smaller $q$ is. It pays off because it reduces the expected cost per path by more than it raises variance, which is a win in the [efficiency](#measuring-error-and-efficiency) sense defined above. Applying it too aggressively, with survival probability $q$ near 0, produces the characteristic bright-speckle noise of a few surviving paths carrying enormous weights.
 
 **Splitting.** Russian roulette has a counterpart (Veach, Section 2.7.2). Splitting replaces an estimator $F_i$ by the average of $k$ independent samples of it,
 
@@ -1950,7 +2013,7 @@ P(\bar{y}_n) \approx \frac{{\class{term-light}{L_e(y_n \to y_{n-1})}}\; {\class{
 \end{equation}
 $$
 
-where $G$ includes the visibility, evaluated by the shadow ray. This is the same integral $P(\bar{y}_n)$ estimated by a second technique. A path tracer that uses both must not add both at full weight, or direct light is counted twice. Either the emission found by BSDF sampling is dropped whenever NEE was used at the previous vertex, or the two are combined with [multiple importance sampling](#mis-in-a-path-tracer), which is what PBRT's path integrator does.
+where $G$ includes the visibility, evaluated by the shadow ray. This is the same integral $P(\bar{y}_n)$ estimated by a second technique. A path tracer that uses both must not add both at full weight: each is an unbiased estimate of $P(\bar{y}_n)$ on its own, so their sum has expected value $2P(\bar{y}_n)$, and direct light would be counted twice. Either the emission found by BSDF sampling is dropped whenever NEE was used at the previous vertex, or the two are combined with [multiple importance sampling](#mis-in-a-path-tracer), which is what PBRT's path integrator does.
 
 {{< figure src="/images/path_tracing/algorithm/vicini_path_tracing.svg" id="fig-vicini-path-tracing" caption="Path tracing with next event estimation. Starting from the camera at $x_0$, the path is built by alternately sampling a direction $\omega_i$ and intersecting the ray with the scene. At each vertex $x_i$, next event estimation samples a point $x_i^e$ on the light source and traces a shadow ray to it to check for occlusion; the shadow ray from $x_1$ is blocked by the wall. (Image by Vicini [[20]](#ref-20))" width="90%" >}}
 
@@ -1966,7 +2029,7 @@ $$
 with $\theta_y$ the angle between the light's normal at $y$ and the direction back to $x$. If one of several lights is chosen first with some probability, that probability multiplies $p_l$. In solid-angle measure the light-sampling estimate $\eqref{eq:nee}$ has the same shape as the BSDF-sampling one, $f_s L_e \lvert\cos\theta\rvert / p$.
 
 ### Choosing the Next Direction
-The illustrations above sampled the next direction from the BSDF (or an approximation of it). That is one choice among several, and which one is best depends on the scene. Below, one shading point is lit by a small bright light and a large dim one, and the same 16 samples are drawn in three ways: uniformly, towards the lights, and from the BSDF. The blue lobe is the material's ${\class{term-bsdf}{f_s}}\cos\theta$. A ray is orange if it found a light, and fainter where the material reflects little of that light towards the camera. The bar under each panel is the noise of that strategy, the exact relative standard error of a single sample. Switch the material and compare which panel wins.
+The choice depends on the scene. Below, one shading point is lit by a small bright light and a large dim one, and the same 16 samples are drawn in three ways: uniformly, towards the lights, and from the BSDF. The blue lobe is the material's ${\class{term-bsdf}{f_s}}\cos\theta$. A ray is orange if it found a light, and fainter where the material reflects little of that light towards the camera. The bar under each panel is the noise of that strategy, the exact relative standard error of a single sample. Switch the material and compare which panel wins.
 
 <iframe src="/interactive/next_direction.html" title="Sampling the next direction" width="100%" height="316" frameborder="0"></iframe>
 
@@ -2035,7 +2098,9 @@ The two scenes are a diffuse plane lit by a small light source (left) and a meta
   Images by <a href="https://lisyarus.github.io">Nikita Lisitsa</a> from this <a href="https://lisyarus.github.io/blog/posts/multiple-importance-sampling.html">blog</a> <a href="#ref-17">[17]</a>
 </div>
 
-Cosine weighting helps little in either scene, because in both the density misses the factor that varies most. On the diffuse plane it matches the BRDF and the cosine, but the light arrives only from the few directions that point at the small sphere. On the metallic plane the light arrives from many directions, so the incident light is matched reasonably well, but a polished metal reflects only around the mirror direction, which neither density follows.
+Cosine weighting helps little in either scene, because in both the density misses the factor that varies most.
+
+**On the diffuse plane it matches the BRDF and the cosine, but the light arrives only from the few directions that point at the small sphere. On the metallic plane the light arrives from many directions, so the incident light is matched reasonably well, but a polished metal reflects only around the mirror direction, which neither density follows.**
 
 Each scene has a strategy that fits it. For the diffuse plane it is **light sampling**: choose directions that point at the light source. For the metallic plane it is **BSDF sampling**: draw a microfacet normal from the [distribution of visible normals](#microfacet-models-the-basics) (VNDF) and reflect $\omega_o$ about it, which concentrates the rays around the mirror direction in proportion to the glossy lobe.
 
@@ -2089,7 +2154,32 @@ The next example is a Cornell box with only diffuse materials, rendered with fiv
 
 Light sampling alone gives a wrong image, not just a noisy one. Much of the light in this scene is indirect, reflected diffusely between the walls, and a density that only generates directions towards the light source is zero for all of it. The [support condition](#the-monte-carlo-estimator), $p > 0$ wherever $f \neq 0$, is violated, so that light is missing from every sample.
 
-Each strategy works in some situations and fails in others, so the natural step is to use several at once. The obvious way is to pick one density at random for each sample. With two densities $p_1$ and $p_2$ and a fair coin, the estimate is $\frac{f(X)}{p_1(X)}$ or $\frac{f(X)}{p_2(X)}$ with probability $\tfrac12$ each. With cosine-weighted sampling as $p_1$ and light sampling as $p_2$, this is the **wrong MIS** image below. This is biased: its expectation is $\tfrac12 I + \tfrac12\int_{p_2>0} f$, and light sampling misses all indirect light. The correct one-sample combination divides by the mixture density, $f(X)/(\tfrac12 p_1(X)+\tfrac12 p_2(X))$, which is exactly the balance heuristic below.
+Each strategy works in some situations and fails in others, so the natural step is to use several at once. The obvious way is to pick one density at random for each sample. With two densities $p_1$ and $p_2$ and a fair coin, the estimate is $\frac{f(X)}{p_1(X)}$ or $\frac{f(X)}{p_2(X)}$ with probability $\tfrac12$ each. With cosine-weighted sampling as $p_1$ and light sampling as $p_2$, this is the **wrong MIS** image below. It is biased. With the coin independent of the sample, and $p_1$ positive wherever $f$ is:
+
+$$
+\begin{aligned}
+\mathbb{E}[F] &= \tfrac12\, \mathbb{E}_{X \sim p_1}\!\left[\frac{f(X)}{p_1(X)}\right] + \tfrac12\, \mathbb{E}_{X \sim p_2}\!\left[\frac{f(X)}{p_2(X)}\right]
+&& \text{[total expectation over the coin]} \\
+&= \tfrac12 \int_{p_1 > 0} \frac{f(x)}{p_1(x)}\, p_1(x)\, \mathrm{d}x + \tfrac12 \int_{p_2 > 0} \frac{f(x)}{p_2(x)}\, p_2(x)\, \mathrm{d}x
+&& \text{[each estimate is only taken where its density is positive]} \\
+&= \tfrac12\, I + \tfrac12 \int_{p_2 > 0} f(x)\, \mathrm{d}x
+&& \text{[} p_1 > 0 \text{ wherever } f \neq 0 \text{]} \\
+&= I - \tfrac12 \int_{p_2 = 0} f(x)\, \mathrm{d}x .
+\end{aligned}
+$$
+
+The missing term is the light that light sampling cannot generate, here all of the indirect light, and half of it is lost. The correct one-sample combination keeps exactly the same samples, since picking a density with a fair coin and then sampling it draws $X$ from the mixture $p_m = \tfrac12 p_1 + \tfrac12 p_2$, but divides by that mixture density:
+
+$$
+\begin{aligned}
+\mathbb{E}\!\left[\frac{f(X)}{p_m(X)}\right] &= \int_{p_m > 0} \frac{f(x)}{p_m(x)}\, p_m(x)\, \mathrm{d}x
+&& \text{[} X \sim p_m \text{]} \\
+&= \int f(x)\, \mathrm{d}x = I
+&& \text{[} p_m \ge \tfrac12 p_1 > 0 \text{ wherever } f \neq 0 \text{]}
+\end{aligned}
+$$
+
+This is exactly the balance heuristic below.
 
 <div style="display:flex; justify-content:center; gap:20px;">
 
@@ -2172,12 +2262,17 @@ The weights are functions of the sample position, not constants, and that is the
 - **(W1)** $\sum_{i=1}^{n} w_i(x) = 1$ wherever $f(x) \neq 0$;
 - **(W2)** $w_i(x) = 0$ wherever $p_i(x) = 0$.
 
-*Proof.* Take the expectation; each of the $n_i$ samples from technique $i$ contributes the same integral, which cancels the $1/n_i$:
-
-$$
-\mathbb{E}[F] = \sum_{i=1}^{n} \frac{1}{n_i} \sum_{j=1}^{n_i} \int \frac{w_i(x)\, f(x)}{p_i(x)}\, p_i(x)\, \mathrm{d}x
-= \int \sum_{i=1}^{n} w_i(x)\, f(x)\, \mathrm{d}x = \int f(x)\, \mathrm{d}x .
-$$
+> <details>
+> <summary style="cursor: pointer;">Proof</summary>
+>
+> Take the expectation; each of the $n_i$ samples from technique $i$ contributes the same integral, which cancels the $1/n_i$:
+>
+> $$
+> \mathbb{E}[F] = \sum_{i=1}^{n} \frac{1}{n_i} \sum_{j=1}^{n_i} \int \frac{w_i(x)\, f(x)}{p_i(x)}\, p_i(x)\, \mathrm{d}x
+> = \int \sum_{i=1}^{n} w_i(x)\, f(x)\, \mathrm{d}x = \int f(x)\, \mathrm{d}x .
+> $$
+>
+> </details>
 
 A consequence of (W1) and (W2) together is that no single $p_i$ has to cover the whole domain. It is enough that at every point where $f \neq 0$ *some* technique has non-zero density. Light sampling alone fails the support condition in the Cornell box above; light sampling inside an MIS combination with BSDF sampling does not.
 
@@ -2486,8 +2581,8 @@ So far MIS has combined two ways of choosing the next direction. The [path integ
 
 In these slides (from CMU 15-468), $x_0$ is the camera vertex and $x_3$ the light vertex, the reverse of the path-integral notation above.
 
-{{< step-slider animate="false" noinvert=true >}}
-- image: "/images/path_tracing/paths/pt.png"
+{{< step-slider animate="false" >}}
+- image: "/images/path_tracing/paths/cmu_pt.svg"
   title: "Path Construction: Path Tracing without NEE"
   description: |
     <div class="eq-stack" style="font-size: 0.8em;">
@@ -2510,7 +2605,7 @@ In these slides (from CMU 15-468), $x_0$ is the camera vertex and $x_3$ the ligh
     $$
     </div>
 
-- image: "/images/path_tracing/paths/pt_nee.png"
+- image: "/images/path_tracing/paths/cmu_pt_nee.svg"
   title: "Path Construction: Path Tracing with NEE"
   description: |
     <div class="eq-stack" style="font-size: 0.8em;">
@@ -2533,7 +2628,7 @@ In these slides (from CMU 15-468), $x_0$ is the camera vertex and $x_3$ the ligh
     $$
     </div>
   
-- image: "/images/path_tracing/paths/lt.png"
+- image: "/images/path_tracing/paths/cmu_lt.svg"
   title: "Path Construction: Light Tracing without NEE"
   description: |
     <div class="eq-stack" style="font-size: 0.8em;">
@@ -2556,7 +2651,7 @@ In these slides (from CMU 15-468), $x_0$ is the camera vertex and $x_3$ the ligh
     $$
     </div>
 
-- image: "/images/path_tracing/paths/lt_nee.png"
+- image: "/images/path_tracing/paths/cmu_lt_nee.svg"
   title: "Path Construction: Light Tracing with NEE"
   description: |
     <div class="eq-stack" style="font-size: 0.8em;">
@@ -2579,7 +2674,7 @@ In these slides (from CMU 15-468), $x_0$ is the camera vertex and $x_3$ the ligh
     $$
     </div>
 
-- image: "/images/path_tracing/paths/independent.png"
+- image: "/images/path_tracing/paths/cmu_independent.svg"
   title: "Path Construction: Independent Path Vertices"
   description: |
     <div class="eq-stack" style="font-size: 1em;">
@@ -2607,7 +2702,7 @@ In these slides (from CMU 15-468), $x_0$ is the camera vertex and $x_3$ the ligh
 Connecting every vertex of a camera subpath to every vertex of a light subpath uses all of these techniques together, and yields many paths from a few vertices ({{< figref "fig-all-paths" >}}).
 
 {{< 
-figure src="/images/path_tracing/paths/all_paths.png"
+figure src="/images/path_tracing/paths/cmu_all_paths.svg"
 id="fig-all-paths"
 caption="All the Paths (NEE + Path Tracing + Light Tracing)"
 width="100%" 
@@ -2621,7 +2716,7 @@ width="100%"
 Each technique $(s, t)$ joins a light subpath of $s$ vertices to a camera subpath of $t$ vertices and produces a path of length $k = s + t - 1$. For a given length there are $k + 2$ techniques ($s = 0, \ldots, k+1$), each with its own density on path space. For $k = 2$ the four are (Veach, Fig. 10.2): $(0, 3)$, path tracing with no special handling of light sources; $(1, 2)$, path tracing with a direct lighting calculation, i.e. next event estimation; $(2, 1)$, tracing particles from the light and connecting each hit to the camera; and $(3, 0)$, tracing particles until they happen to hit the lens. Bidirectional path tracing generates all of them from one pair of subpaths and combines them with MIS, which is possible only because the [path integral](#path-integral-formulation-of-light-transport) puts all their densities in one measure.
 
 {{< 
-figure src="/images/path_tracing/paths/combination.png"
+figure src="/images/path_tracing/paths/cmu_combination.svg"
 id="fig-all-combinations"
 caption="All combination of Paths (NEE + Path Tracing + Light Tracing)"
 width="100%" 
@@ -2674,16 +2769,26 @@ To give every letter the same meaning, Veach adds an imaginary vertex at each en
 **Which paths can be sampled.** The result is that a local sampling algorithm can only generate paths containing the substring $DD$.
 
 > **Lemma (Veach 8.1).** Let $\bar{x}$ be a path generated by a local sampling algorithm with non-zero measurement contribution. If $x_i$ is a specular vertex, then one of its neighbours $x_{i-1}$ or $x_{i+1}$ was generated by sampling the BSDF at $x_i$.
-
-*Proof.* Fix $x_i$ and $x_{i-1}$. The positions of $x_{i+1}$ for which $f_s(x_{i-1} \to x_i \to x_{i+1}) = \infty$ form a set of area measure zero, since they subtend zero solid angle at $x_i$; the same holds with the roles of $x_{i-1}$ and $x_{i+1}$ exchanged. So if both neighbours were generated independently of the BSDF at $x_i$, the vertex would have type $D$ with probability one. If it has type $S$, one neighbour must have come from sampling its BSDF, the only other option local sampling allows. $\blacksquare$
+>
+> <details>
+> <summary style="cursor: pointer;">Proof</summary>
+>
+> Fix $x_i$ and $x_{i-1}$. The positions of $x_{i+1}$ for which $f_s(x_{i-1} \to x_i \to x_{i+1}) = \infty$ form a set of area measure zero, since they subtend zero solid angle at $x_i$; the same holds with the roles of $x_{i-1}$ and $x_{i+1}$ exchanged. So if both neighbours were generated independently of the BSDF at $x_i$, the vertex would have type $D$ with probability one. If it has type $S$, one neighbour must have come from sampling its BSDF, the only other option local sampling allows. $\blacksquare$
+>
+> </details>
 
 The same argument extends to a run of specular vertices: in a subpath of the form $DS^+D$, one of the two $D$ endpoints must have been generated by sampling the BSDF of the adjacent $S$ vertex (Corollary 8.2).
 
 > **Theorem (Veach 8.3).** A path with non-zero contribution generated by a local sampling algorithm necessarily has the form
 > $$L\,(S|D)^*\,D\,D\,(S|D)^*\,E ,$$
 > that is, it contains the substring $DD$. Conversely, every path of this form can be generated by some local sampling strategy.
-
-*Proof.* A path without the substring $DD$ has the form $L\,(D|\epsilon)\,S^+\,(DS^+)^*\,(D|\epsilon)\,E$. It has $n$ specular runs $S^+$ but only $n-1$ $D$ vertices between them (the letters next to $L$ and $E$ do not count, since they are the fixed imaginary vertices $\Psi_L$ and $\Psi_W$, not sampled). By the corollary, one of these $D$ vertices would have to be generated by sampling the BSDFs of *both* neighbouring specular runs, which is impossible: there are not enough $D$ vertices. Conversely, if the path has an edge $x_ix_{i+1}$ of type $DD$, generate $x_0 \cdots x_i$ starting from a light, $x_{i+1} \cdots x_k$ starting from the lens, and connect them across that edge. $\blacksquare$
+>
+> <details>
+> <summary style="cursor: pointer;">Proof</summary>
+>
+> A path without the substring $DD$ has the form $L\,(D|\epsilon)\,S^+\,(DS^+)^*\,(D|\epsilon)\,E$. It has $n$ specular runs $S^+$ but only $n-1$ $D$ vertices between them (the letters next to $L$ and $E$ do not count, since they are the fixed imaginary vertices $\Psi_L$ and $\Psi_W$, not sampled). By the corollary, one of these $D$ vertices would have to be generated by sampling the BSDFs of *both* neighbouring specular runs, which is impossible: there are not enough $D$ vertices. Conversely, if the path has an edge $x_ix_{i+1}$ of type $DD$, generate $x_0 \cdots x_i$ starting from a light, $x_{i+1} \cdots x_k$ starting from the lens, and connect them across that edge. $\blacksquare$
+>
+> </details>
 
 Specific algorithms are more restrictive. Ordinary path tracing generates every vertex from the lens except $x_0$, which is chosen directly on a light, so it can only sample paths of the form $L\,(S|D)\,D\,D\,(S|D)^+\,E$.
 
@@ -4797,7 +4902,12 @@ $$
 \int_{\mathbb{S}^2} f_s(\omega_i \to \omega_o)\, \mathrm{d}\sigma^{\perp}(\omega_o) \le 1 \quad \text{for all } \omega_i \in \mathbb{S}^2 .
 $$
 
-*Proof.* The irradiance is $E = \int L_i\, \mathrm{d}\sigma^{\perp}$ and the radiant exitance is $M = \int L_o\, \mathrm{d}\sigma^{\perp}$, with $L_o$ from the scattering equation, and conservation of energy requires $M \le E$ for every incident radiance. Choose all incident light to arrive from one direction, $L_i(\omega) = \delta_{\sigma^{\perp}}(\omega - \omega_i)$. Then $E = 1$, $L_o(\omega_o) = f_s(\omega_i \to \omega_o)$, and $M = \int f_s(\omega_i \to \omega_o)\, \mathrm{d}\sigma^{\perp}(\omega_o) \le 1$. $\blacksquare$
+> <details>
+> <summary style="cursor: pointer;">Proof</summary>
+>
+> The irradiance is $E = \int L_i\, \mathrm{d}\sigma^{\perp}$ and the radiant exitance is $M = \int L_o\, \mathrm{d}\sigma^{\perp}$, with $L_o$ from the scattering equation, and conservation of energy requires $M \le E$ for every incident radiance. Choose all incident light to arrive from one direction, $L_i(\omega) = \delta_{\sigma^{\perp}}(\omega - \omega_i)$. Then $E = 1$, $L_o(\omega_o) = f_s(\omega_i \to \omega_o)$, and $M = \int f_s(\omega_i \to \omega_o)\, \mathrm{d}\sigma^{\perp}(\omega_o) \le 1$. $\blacksquare$
+>
+> </details>
 
 ### Shading Normals
 
