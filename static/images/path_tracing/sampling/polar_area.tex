@@ -1,0 +1,47 @@
+\documentclass[border=6pt, tikz]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta, calc}
+\definecolor{cell}{HTML}{D6E8F5}
+\definecolor{cellb}{HTML}{1F77B4}
+\definecolor{grid}{HTML}{AAAAAA}
+\begin{document}
+\begin{tikzpicture}[
+    ax/.style={thick, -{Latex[length=2.6mm, width=1.8mm]}},
+    lab/.style={font=\small}]
+  % ---------------- left: the (r, phi) plane ----------------
+  \def\R{3.0}      % r from 0 to R
+  \def\P{3.0}      % phi axis drawn from 0 to 90 degrees over this length
+  \foreach \i in {1,...,6} \draw[grid, thin] (\i*\R/6, 0) -- (\i*\R/6, \P);
+  \foreach \j in {1,...,6} \draw[grid, thin] (0, \j*\P/6) -- (\R, \j*\P/6);
+  % highlighted cell: r in [r0, r0+dr], phi in [p0, p0+dphi]
+  \fill[cell, draw=cellb, thick] (4*\R/6, 2*\P/6) rectangle (5*\R/6, 3*\P/6);
+  \draw[ax] (0, 0) -- (\R + 0.5, 0) node[right] {$r$};
+  \draw[ax] (0, 0) -- (0, \P + 0.5) node[above] {$\phi$};
+  \node[lab, below] at (4.5*\R/6, 0) {$\mathrm{d}r$};
+  \draw[cellb] (4*\R/6, -0.05) -- (4*\R/6, -0.15) (5*\R/6, -0.05) -- (5*\R/6, -0.15);
+  \node[lab, left] at (0, 2.5*\P/6) {$\mathrm{d}\phi$};
+  \draw[cellb] (-0.05, 2*\P/6) -- (-0.15, 2*\P/6) (-0.05, 3*\P/6) -- (-0.15, 3*\P/6);
+  \node[lab] at (\R/2, -0.75) {area $\mathrm{d}r\,\mathrm{d}\phi$};
+  % ---------------- the map ----------------
+  \draw[ax] (\R + 1.0, 1.7) to[bend left=20] node[above, lab] {$T(r, \phi) = (r\cos\phi,\ r\sin\phi)$} (\R + 3.4, 1.7);
+  % ---------------- right: the (x, y) plane ----------------
+  \begin{scope}[xshift=7.6cm]
+    \def\S{3.0}    % radius drawn for r = R
+    \foreach \i in {1,...,6} \draw[grid, thin] (0:\i*\S/6) arc[start angle=0, end angle=90, radius=\i*\S/6];
+    \foreach \j in {1,...,6} \draw[grid, thin] (0, 0) -- (\j*15:\S);
+    % image of the cell: r in [4/6, 5/6] S, phi in [30, 45] degrees
+    \fill[cell, draw=cellb, thick] (30:4*\S/6) -- (30:5*\S/6) arc[start angle=30, end angle=45, radius=5*\S/6]
+         -- (45:4*\S/6) arc[start angle=45, end angle=30, radius=4*\S/6] -- cycle;
+    \draw[ax] (0, 0) -- (\S + 0.5, 0) node[right] {$x$};
+    \draw[ax] (0, 0) -- (0, \S + 0.5) node[above] {$y$};
+    % r, phi of the cell
+    \draw[cellb, very thick] (0, 0) -- (30:4*\S/6);
+    \node[lab, inner sep=1pt] at (37.5:1.25) {$r$};
+    \draw[cellb, thick] (0:0.9) arc[start angle=0, end angle=30, radius=0.9];
+    \node[lab, inner sep=1pt] at (22.5:1.25) {$\phi$};
+    \node[lab] at (37.5:5*\S/6 + 0.38) {$r\,\mathrm{d}\phi$};
+    \node[lab] at (24:4.5*\S/6) {$\mathrm{d}r$};
+    \node[lab] at (\S/2 + 0.3, -0.75) {area $r\,\mathrm{d}r\,\mathrm{d}\phi$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

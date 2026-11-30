@@ -1,0 +1,45 @@
+\documentclass[border=6pt, tikz]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\definecolor{hemi}{HTML}{D6E8F5}
+\definecolor{samp}{HTML}{E07B00}
+\definecolor{grid}{HTML}{999999}
+\begin{document}
+\begin{tikzpicture}[
+    ax/.style={thick, -{Latex[length=2.6mm, width=1.8mm]}},
+    lab/.style={font=\small}]
+  \def\R{2.4}
+  \def\N{80}
+  % ---------------- left: uniform points on the unit disc (top view) ----------------
+  \draw[fill=black!4] (0, 0) circle (\R);
+  % equal-area spiral: r_k = sqrt((k + 1/2)/N), angle k * 137.5 deg, i.e. uniform in area
+  \foreach \k in {0,...,79} {
+    \pgfmathsetmacro\rr{\R*sqrt((\k + 0.5)/\N)}
+    \pgfmathsetmacro\aa{\k*137.508}
+    \fill[samp] (\aa:\rr) circle (1.6pt);
+  }
+  \node[lab] at (0, -\R - 0.45) {uniform on the unit disc, $p(x, y) = 1/\pi$};
+  % ---------------- the map ----------------
+  \draw[ax] (\R + 0.5, 0.4) to[bend left=20] node[above, lab, align=center] {project up\\$z = \sqrt{1 - x^2 - y^2}$} (\R + 2.6, 0.4);
+  % ---------------- right: side view of the hemisphere ----------------
+  \begin{scope}[xshift=8.2cm, yshift=-1.2cm]
+    \fill[hemi] (-\R, 0) arc[start angle=180, end angle=0, radius=\R] -- cycle;
+    \draw (-\R, 0) arc[start angle=180, end angle=0, radius=\R];
+    \draw[thick] (-\R - 0.3, 0) -- (\R + 0.3, 0);
+    % one slice through the disc: evenly spaced points on a diameter, each projected straight up
+    \foreach \k in {0,...,14} {
+      \pgfmathsetmacro\x{-1 + (\k + 0.5)*2/15}
+      \pgfmathsetmacro\zz{\R*sqrt(1 - \x*\x)}
+      \draw[grid, dashed] (\x*\R, 0) -- (\x*\R, \zz);
+      \fill[samp] (\x*\R, 0) circle (1.8pt);
+      \fill (\x*\R, \zz) circle (1.8pt);
+    }
+    \draw[ax] (0, 0) -- (0, \R + 0.55) node[above] {$\mathbf{n}$};
+    \draw[thick] (0, 0) -- (58:\R);
+    \draw (90:0.75) arc[start angle=90, end angle=58, radius=0.75];
+    \node[lab] at (74:1.0) {$\theta$};
+    \node[lab] at (58:\R + 0.5) {$\omega$};
+    \node[lab, align=center] at (0, -0.75) {one slice through the disc: dense near the pole,\\sparse near the horizon, $p(\omega) = \cos\theta/\pi$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

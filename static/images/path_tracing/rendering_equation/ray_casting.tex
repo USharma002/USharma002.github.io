@@ -1,0 +1,43 @@
+\documentclass[border=6pt, tikz]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta, calc}
+\definecolor{surf}{HTML}{777777}
+\definecolor{lit}{HTML}{C8611C}
+\definecolor{dirc}{HTML}{1F77B4}
+\begin{document}
+\begin{tikzpicture}[
+    ax/.style={thick, -{Latex[length=2.6mm, width=1.8mm]}},
+    lab/.style={font=\small}]
+  % ---- the scene surfaces M: floor, a box, a back wall, a ceiling ----
+  \draw[surf, line width=1.6pt] (-0.3, 0) -- (8.6, 0);
+  \draw[surf, line width=1.6pt, fill=black!6] (4.2, 0) rectangle (5.5, 2.2);
+  \draw[surf, line width=1.6pt] (8.6, 0) -- (8.6, 4.2);
+  \draw[surf, line width=1.6pt] (0.6, 4.2) -- (8.6, 4.2);
+  \node[lab, surf] at (8.95, 1.0) {$\mathcal{M}$};
+  % ---- the point x, its normal and hemisphere ----
+  \coordinate (X) at (2, 0);
+  \draw[black!45, dashed] (2.9, 0) arc[start angle=0, end angle=180, radius=0.9];
+  \draw[ax] (X) -- (2, 1.45) node[above, lab] {$\mathbf{n}$};
+  \node[lab, black!55] at (0.95, 0.55) {$\Omega$};
+  % ---- direction omega_i (55 degrees from the normal) and the ray ----
+  \coordinate (D) at (0.8192, 0.5736);
+  \coordinate (H) at ($(X) + 2.6856*(D)$);            % first hit: left face of the box, x = 4.2
+  \coordinate (E) at ($(X) + 3.8355*(D)$);            % where the ray leaves the box top, y = 2.2
+  \coordinate (Y) at ($(X) + 7.3222*(D)$);            % hidden point on the ceiling, y = 4.2
+  \draw[dirc, line width=1.2pt] (X) -- (H);
+  \draw[ax, dirc] (X) -- ($(X) + 1.1*(D)$);
+  \node[lab, dirc] at ($(X) + 0.75*(D) + (-0.3, 0.32)$) {$\omega_i$};
+  \draw[dirc, dashed, line width=0.9pt] (E) -- (Y);
+  % ---- radiance leaving the hit point back towards x ----
+  \draw[ax, lit] (H) -- ($(H) - 1.0*(D)$);
+  \node[lab, lit] at ($(H) - 0.45*(D) + (-0.22, -0.42)$) {$L_o$};
+  % ---- points ----
+  \fill (X) circle (2.2pt);
+  \node[lab, below, inner sep=4pt] at (X) {$x$};
+  \filldraw[fill=white, draw=black, line width=0.9pt] (H) circle (2.4pt);
+  \node[lab, above left, inner sep=3pt] at (H) {$x_{\mathcal{M}}(x, \omega_i)$};
+  \filldraw[fill=white, draw=black!50, line width=0.9pt] (Y) circle (2.4pt);
+  \node[lab, below right, inner sep=3pt] at (Y) {$y$};
+  \node[lab, align=center, black!65] at (7.45, 2.35) {hidden from $x$:\\$V(x \leftrightarrow y) = 0$};
+\end{tikzpicture}
+\end{document}
