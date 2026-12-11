@@ -489,121 +489,6 @@ src="/interactive/bsdf_eval.html"
 height="500" 
 >}}
 
-#### Microfacet Models: the Basics
-
-Glossy materials in production renderers, including the rough conductor, plastic and dielectric in the viewer above, are **microfacet** BSDFs. This is a short overview following PBRT, Section 9.6 [[2]](#ref-2).
-
-**The idea.** A rough surface is modelled as a large number of tiny flat facets, each too small to be resolved, so they are described statistically rather than one by one ({{< figref "fig-microfacets" >}}). Each facet reflects like a perfect mirror (or refracts like smooth glass), and the roughness of the surface is the spread of their normals $\omega_m$. Three geometric effects matter ({{< figref "fig-masking-shadowing" >}}): **masking**, a facet hidden from the viewer by another; **shadowing**, a facet that light cannot reach; and **interreflection**, light bouncing between facets before leaving. Widely used microfacet BSDFs ignore interreflection.
-
-{{< figure src="/images/path_tracing/bsdf/microfacets.svg" id="fig-microfacets" caption="A microsurface: the macrosurface (dashed, normal $\mathbf{n}$) is resolved into small facets with normals $\omega_m$. Rougher surfaces have a wider spread of facet normals. (After PBRT [[2]](#ref-2), Fig. 9.20)" width="70%" >}}
-
-{{< figure src="/images/path_tracing/bsdf/masking_shadowing.svg" id="fig-masking-shadowing" caption="The three geometric effects on a microsurface. Masking: the highlighted facet is hidden from a viewer at a grazing angle. Shadowing: light at a grazing angle is blocked before it reaches the facet. Interreflection: light bounces between facets before leaving. (After PBRT [[2]](#ref-2), Fig. 9.21)" width="95%" >}}
-
-**The distribution of normals.** $D(\omega_m)$ is the density of facet normals, normalized so that the facets, projected onto the macrosurface, cover exactly its area:
-
-$$
-\begin{equation}
-\int_{\mathcal{H}^2(\mathbf{n})} D(\omega_m) \cos\theta_m\, \mathrm{d}\omega_m = 1 .
-\label{eq:mf-norm}
-\end{equation}
-$$
-
-The standard choice is the **Trowbridge–Reitz** distribution, also known as GGX:
-
-$$
-\begin{equation}
-\begin{aligned}
-D(\omega_m) &= \frac{1}{\pi \alpha_x \alpha_y \cos^4\theta_m \left(1 + \tan^2\theta_m \left(\dfrac{\cos^2\phi_m}{\alpha_x^2} + \dfrac{\sin^2\phi_m}{\alpha_y^2}\right)\right)^2}, \\[6pt]
-D(\omega_m) &= \frac{1}{\pi \alpha^2 \cos^4\theta_m \left(1 + \dfrac{\tan^2\theta_m}{\alpha^2}\right)^2} \quad \text{for } \alpha_x = \alpha_y = \alpha .
-\end{aligned}
-\label{eq:mf-ggx}
-\end{equation}
-$$
-
-$\alpha_x$ and $\alpha_y$ set the roughness along the two tangent directions; unequal values give anisotropic, stretched highlights. PBRT maps a user-facing roughness to $\alpha = \sqrt{\text{roughness}}$, and treats a surface with $\max(\alpha_x, \alpha_y) < 10^{-3}$ as perfectly smooth, using the specular BSDF instead. Small $\alpha$ concentrates the normals around $\mathbf{n}$, as {{< figref "fig-ggx" >}} shows.
-
-**Masking and shadowing.** The fraction of facets with normal $\omega_m$ that are visible from a direction $\omega$ is the masking function $G_1(\omega)$. With Smith's model it is written through an auxiliary function $\Lambda$, which for Trowbridge–Reitz has a closed form:
-
-$$
-\begin{equation}
-G_1(\omega) = \frac{1}{1 + \Lambda(\omega)},
-\qquad
-\Lambda(\omega) = \frac{\sqrt{1 + \alpha^2 \tan^2\theta} - 1}{2},
-\label{eq:mf-g1}
-\end{equation}
-$$
-
-with $\alpha = \sqrt{\alpha_x^2 \cos^2\phi + \alpha_y^2 \sin^2\phi}$ in the anisotropic case. Masking only matters near grazing angles, and sooner for rougher surfaces ({{< figref "fig-ggx" >}}, right). For a facet to contribute it must be visible from both $\omega_o$ and $\omega_i$; PBRT uses the height-correlated masking-shadowing function
-
-$$
-\begin{equation}
-G(\omega_o, \omega_i) = \frac{1}{1 + \Lambda(\omega_o) + \Lambda(\omega_i)} .
-\label{eq:mf-g}
-\end{equation}
-$$
-
-{{< figure src="/images/path_tracing/bsdf/ggx_d_g1.svg" id="fig-ggx" caption="Left: the Trowbridge–Reitz distribution $D(\theta_m)\cos\theta_m$ for three roughnesses. Right: its masking function $G_1$, which stays near 1 until grazing angles and falls off sooner for rougher surfaces. Both are plotted from the equations above. (After PBRT [[2]](#ref-2), Figs. 9.23 and 9.26)" width="95%" >}}
-
-**The Torrance–Sparrow BRDF.** A perfect-mirror facet reflects $\omega_o$ into $\omega_i$ only if its normal is the **half vector** between them ({{< figref "fig-half-vector" >}}):
-
-$$
-\begin{equation}
-\omega_m = \frac{\omega_i + \omega_o}{\lVert \omega_i + \omega_o \rVert} .
-\label{eq:mf-half}
-\end{equation}
-$$
-
-Counting the light reflected by the visible facets with that normal gives the microfacet BRDF
-
-$$
-\begin{equation}
-{\class{term-bsdf}{f_r(\mathbf{p}, \omega_o, \omega_i)}} = \frac{D(\omega_m)\, F(\omega_o \cdot \omega_m)\, G(\omega_i, \omega_o)}{4 \cos\theta_i \cos\theta_o} :
-\label{eq:mf-ts}
-\end{equation}
-$$
-
-the density of facets oriented the right way, the Fresnel reflectance $F$ evaluated at the angle of incidence *on the facet* (not on the macrosurface), and the fraction that is neither masked nor shadowed. The derivation does not depend on the particular microfacet distribution or Fresnel function, so the same form serves conductors and dielectrics. The $4\cos\theta_i\cos\theta_o$ in the denominator comes from the change of variables between facet normals and reflected directions below.
-
-{{< figure src="/images/path_tracing/bsdf/half_vector.svg" id="fig-half-vector" caption="The half vector: a mirror facet reflects $\omega_o$ into $\omega_i$ only if its normal $\omega_m$ bisects them. (After PBRT [[2]](#ref-2), Fig. 9.30)" width="60%" >}}
-
-**Sampling.** PBRT samples these BSDFs by drawing a facet normal from the **distribution of visible normals**, the normals weighted by how much of each facet $\omega_o$ actually sees,
-
-$$
-\begin{equation}
-D_{\omega}(\omega_m) = \frac{G_1(\omega)}{\cos\theta}\, \max(0, \omega \cdot \omega_m)\, D(\omega_m),
-\label{eq:mf-vndf}
-\end{equation}
-$$
-
-with $\omega = \omega_o$, and then reflecting $\omega_o$ about the sampled $\omega_m$, $\omega_i = -\omega_o + 2(\omega_m \cdot \omega_o)\,\omega_m$.
-
-The density of $\omega_i$ needs the Jacobian of the reflection. With all angles measured from $\omega_o$ as the pole (PBRT, Section 9.6.5):
-
-$$
-\begin{aligned}
-\frac{\mathrm{d}\omega_m}{\mathrm{d}\omega_i}
-&= \frac{\sin\theta_m\, \mathrm{d}\theta_m\, \mathrm{d}\phi_m}{\sin\theta_i\, \mathrm{d}\theta_i\, \mathrm{d}\phi_i}
-&& \text{[spherical coordinates, } \eqref{eq:rad-sph}\text{]} \\
-&= \frac{\sin\theta_m\, \mathrm{d}\theta_m\, \mathrm{d}\phi_m}{\sin 2\theta_m \cdot 2\,\mathrm{d}\theta_m\, \mathrm{d}\phi_m}
-&& \text{[law of reflection: } \theta_i = 2\theta_m,\ \phi_i = \phi_m\text{]} \\
-&= \frac{\sin\theta_m}{2 \cdot 2\sin\theta_m \cos\theta_m}
-&& \text{[} \sin 2\theta = 2\sin\theta\cos\theta \text{]} \\
-&= \frac{1}{4\cos\theta_m} = \frac{1}{4\,(\omega_o \cdot \omega_m)}
-&& \text{[} \omega_o \text{ is the pole, so } \cos\theta_m = \omega_o \cdot \omega_m \text{]}
-\end{aligned}
-$$
-
-By the [change of variables](#transforming-between-distributions), the density of $\omega_i$ is then
-
-$$
-\begin{equation}
-p(\omega_i) = D_{\omega_o}(\omega_m)\, \frac{\mathrm{d}\omega_m}{\mathrm{d}\omega_i} = \frac{D_{\omega_o}(\omega_m)}{4\, (\omega_o \cdot \omega_m)} .
-\label{eq:mf-pdf}
-\end{equation}
-$$
-
-Sampling the visible normals rather than $D$ itself never produces normals that face away from $\omega_o$; PBRT shows the difference on a metal plane with $\alpha = 0.01$ (Fig. 9.31). This is the VNDF sampling used for the metal plane in the [example scenes](#example-a-pair-of-scenes). For a rough dielectric, PBRT first chooses reflection or transmission with probabilities $p_r$ and $p_t$ from the Fresnel term, and the reflection density is multiplied by $p_r/(p_r + p_t)$.
-
 ### The Rendering Equation
 
 At the heart of physically based rendering lies the **Rendering Equation**, introduced by James Kajiya (1986) [[1]](#ref-1). It provides a unified mathematical framework describing how light is transferred and redistributed in a scene. Intuitively, it says that the radiance leaving a surface point in some direction is the sum of the light the surface emits and the light it reflects from all incoming directions.
@@ -2102,7 +1987,7 @@ Cosine weighting helps little in either scene, because in both the density misse
 
 **On the diffuse plane it matches the BRDF and the cosine, but the light arrives only from the few directions that point at the small sphere. On the metallic plane the light arrives from many directions, so the incident light is matched reasonably well, but a polished metal reflects only around the mirror direction, which neither density follows.**
 
-Each scene has a strategy that fits it. For the diffuse plane it is **light sampling**: choose directions that point at the light source. For the metallic plane it is **BSDF sampling**: draw a microfacet normal from the [distribution of visible normals](#microfacet-models-the-basics) (VNDF) and reflect $\omega_o$ about it, which concentrates the rays around the mirror direction in proportion to the glossy lobe.
+Each scene has a strategy that fits it. For the diffuse plane it is **light sampling**: choose directions that point at the light source. For the metallic plane it is **BSDF sampling**: draw directions in proportion to the glossy lobe, which concentrates the rays around the mirror direction.
 
 <div style="display:flex; justify-content:center; gap:20px;">
   <div style="flex:1; text-align:center;">
