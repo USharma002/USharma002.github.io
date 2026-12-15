@@ -25,12 +25,9 @@ summary: "about"
 
   <!-- Bio Section -->
   <div class="bio-section">
-    <h3 style="margin-bottom: 0.5rem; font-size: 1.8rem;">About Me</h3>
-    <p style="line-height: 1.7; font-size: 1.05rem; margin-bottom: 1rem; color: var(--content, #444);">
-      I'm a Machine Learning Engineer at <strong>Netradyne</strong> and an M.Tech graduate of the <strong>Indian Institute of Science</strong>. My interests are <strong>physically based and differentiable rendering</strong>, <strong>path guiding</strong>, <strong>light transport</strong> and <strong>inverse graphics</strong>.
-    </p>
-    <p style="line-height: 1.7; font-size: 1.05rem; color: var(--content, #444);">
-      This site is where I share my thoughts, research, and projects. 
+    <h3 class="about-h3">About Me</h3>
+    <p class="bio-text">
+      ML Engineer at Netradyne. M.Tech from IISc. I work on rendering: physically based and differentiable rendering, path guiding, light transport and inverse graphics.
     </p>
     <div class="social-links">
       <a href="https://www.linkedin.com/in/utkarsh-sharma-83883a216/" class="social-icon linkedin-icon" aria-label="LinkedIn">
@@ -52,115 +49,98 @@ summary: "about"
   </div>
 </section>
 
-<hr style="margin: 1rem auto 3rem auto; max-width: 800px; border: none; border-top: 1px solid rgba(128, 128, 128, 0.3);">
+<hr class="about-rule">
 
-<section style="max-width: 800px; margin: 0 auto; padding: 0 2rem;">
-  <h3 style="margin-bottom: 1rem; font-size: 1.8rem;">Projects</h3>
-  <p style="margin: -0.2rem 0 2rem 0; color: #666; line-height: 1.6;">
-    A small selection of projects spanning rendering, computer graphics, and machine learning.
-  </p>
-  
+<section class="about-projects">
+  <h3 class="about-h3">Projects</h3>
+  <p class="about-lede">Projects spanning rendering, computer graphics, and machine learning.</p>
+
   <!-- Futaba Renderer -->
-  <div class="project-container" style="display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 2.5rem;">
-    <div class="project-img-hover" style="position: relative; width: 200px; height: 150px; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
-      <img src="/images/about/dragon-cbox.png" alt="Futaba Renderer Static" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;">
-      <img src="/images/about/futaba.gif" alt="Futaba Renderer Hover" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;">
+  <article class="project-container">
+    <div class="project-img-hover project-media">
+      <img src="/images/about/dragon-cbox.png" alt="Dragon Cornell box rendered with Futaba">
+      <img src="/images/about/futaba.gif" alt="Futaba interactive viewer">
     </div>
-    <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Futaba Renderer</h4>
-      <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
-        A high-performance physically based renderer written in C++ and CUDA.
-        The project focuses on clean architecture, GPU acceleration, and advanced rendering techniques.
-      </p>
+    <div class="project-body">
+      <h4>Futaba Renderer</h4>
+      <ul class="project-tags"><li>C++</li><li>CUDA</li><li>OptiX</li></ul>
+      <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX. It reads Mitsuba 3 scenes and checks each feature against Mitsuba 3.</p>
       <div class="about-project-actions">
-        <a href="https://github.com/USharma002/futaba-renderer" class="about-project-action" target="_blank">Project Link</a>
+        <a href="https://github.com/USharma002/futaba-renderer" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://usharma002.github.io/futaba-renderer/report.html" class="about-project-action" target="_blank" rel="noopener">Documentation</a>
       </div>
     </div>
-  </div>
+  </article>
 
   <!-- Nabla Renderer -->
-  <div class="project-container" style="display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 2.5rem;">
-    <div class="project-img-hover-split" style="position: relative; width: 200px; height: 150px; border-radius: 8px; overflow: hidden; flex-shrink: 0; background-color: #f8f9fa;">
-      <!-- Static Diagonal Split (Base Render + Translation Gradient) -->
-      <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; transition: opacity 0.3s;" class="split-static">
-        <!-- Top-right triangle: Translation Gradient -->
-        <img src="/images/about/teapot_fd_grad_x_shift_h_0.01.png" alt="Teapot Translation Gradient" style="position: absolute; width: 100%; height: 100%; object-fit: cover; clip-path: polygon(0 0, 100% 0, 100% 100%);">
-        <!-- Bottom-left triangle: Base Render -->
-        <img src="/images/about/teapot_base.png" alt="Teapot Base Render" style="position: absolute; width: 100%; height: 100%; object-fit: cover; clip-path: polygon(0 0, 100% 100%, 0 100%);">
+  <article class="project-container">
+    <div class="project-img-hover-split project-media">
+      <div class="split-static">
+        <img src="/images/about/teapot_fd_grad_x_shift_h_0.01.png" alt="Teapot translation gradient" style="clip-path: polygon(0 0, 100% 0, 100% 100%);">
+        <img src="/images/about/teapot_base.png" alt="Teapot base render" style="clip-path: polygon(0 0, 100% 100%, 0 100%);">
       </div>
-      <!-- Hover State: Optimization GIF -->
-      <img src="/images/about/render_timelapse.gif" alt="Optimization GIF" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;" class="hover-gif">
+      <img src="/images/about/render_timelapse.gif" alt="Optimization timelapse" class="hover-gif">
     </div>
-    <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Nabla Renderer (PyTorch)</h4>
-      <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
-        A custom differentiable renderer built in PyTorch. Implements automatic differentiation and physics-based rendering formulations (like Path Replay Backpropagation) for inverse rendering tasks.
-      </p>
+    <div class="project-body">
+      <h4>Nabla Renderer</h4>
+      <ul class="project-tags"><li>PyTorch</li><li>Differentiable rendering</li></ul>
+      <p>A differentiable renderer built in PyTorch. Implements automatic differentiation and physically based formulations (like Path Replay Backpropagation) for inverse rendering.</p>
       <div class="about-project-actions">
-        <a href="https://github.com/USharma002/nabla-renderer" class="about-project-action" target="_blank">Project Link</a>
+        <a href="https://github.com/USharma002/nabla-renderer" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
         <a href="/posts/intro-to-differentiable-rendering" class="about-project-action">Blog Post</a>
       </div>
     </div>
-  </div>
+  </article>
 
   <!-- Neural Path Guiding -->
-  <div class="project-container" style="display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 2.5rem;">
-    <div class="project-img-hover" style="position: relative; width: 200px; height: 150px; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
-      <img src="/images/about/neural_path_guiding.png" alt="Neural Path Guiding Static" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;">
-      <img src="/images/about/learning_pdf.gif" alt="Neural Path Guiding GIF" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;">
+  <article class="project-container">
+    <div class="project-img-hover project-media">
+      <img src="/images/about/neural_path_guiding.png" alt="Neural path guiding">
+      <img src="/images/about/learning_pdf.gif" alt="Learned PDF over training">
     </div>
-    <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Neural Path Guiding (Python)</h4>
-      <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
-        Flexible research framework for experimenting with neural path guiding in Mitsuba 3 using Python.
-        Includes PDF visualization, prototype integrators, and spherical sensor tools.
-      </p>
+    <div class="project-body">
+      <h4>Neural Path Guiding</h4>
+      <ul class="project-tags"><li>Python</li><li>Mitsuba 3</li></ul>
+      <p>A research framework for experimenting with neural path guiding in Mitsuba 3. Includes PDF visualization, prototype integrators, and spherical sensor tools.</p>
       <div class="about-project-actions">
-        <a href="https://github.com/USharma002/py-neural-path-guiding" class="about-project-action" target="_blank">Project Link</a>
+        <a href="https://github.com/USharma002/py-neural-path-guiding" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
         <a href="/posts/neural-importance-sampling-path-tracing" class="about-project-action">Blog Post</a>
       </div>
     </div>
-  </div>
+  </article>
 
-
-  <!-- Project 2 -->
-  <div class="project-container" style="display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 2.5rem;">
-    <div class="project-img-hover" style="position: relative; width: 200px; height: 150px; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
-      <img src="/images/about/volpath.png" alt="Scalar Field Static" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;">
-      <img src="/images/about/volpath.webp" alt="Scalar Field GIF" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;">
+  <!-- Scalar Field Reconstructor -->
+  <article class="project-container">
+    <div class="project-img-hover project-media">
+      <img src="/images/about/volpath.png" alt="Scalar field reconstruction">
+      <img src="/images/about/volpath.webp" alt="Scalar field reconstruction animation">
     </div>
-    <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Scalar Field Reconstructor</h4>
-      <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
-        A Python application for loading, visualizing, and resampling scalar field point cloud data.
-        Supports interpolation, octree-based reconstruction, and neural methods.
-      </p>
+    <div class="project-body">
+      <h4>Scalar Field Reconstructor</h4>
+      <ul class="project-tags"><li>Python</li><li>Visualization</li></ul>
+      <p>A Python application for loading, visualizing, and resampling scalar field point cloud data. Supports interpolation, octree-based reconstruction, and neural methods.</p>
       <div class="about-project-actions">
-        <a href="https://github.com/USharma002/VolPath" class="about-project-action" target="_blank">Project Link</a>
+        <a href="https://github.com/USharma002/VolPath" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
-  </div>
+  </article>
 
-  <!-- VIT Project Placeholder -->
-  <div class="project-container" style="display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 2.5rem; opacity: 1;">
-    <div class="project-img-hover" style="position: relative; width: 200px; height: 150px; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
-      <img src="/images/transformer/attention_head_output.png" alt="ViT" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;">
-      <img src="/images/about/vit.gif" alt="ViT" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.3s;">
+  <!-- Vision Transformer -->
+  <article class="project-container">
+    <div class="project-img-hover project-media">
+      <img src="/images/transformer/attention_head_output.png" alt="ViT attention head output">
+      <img src="/images/about/vit.gif" alt="ViT attention animation">
     </div>
-    <div>
-      <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem;">Vision Transformer Experiments</h4>
-      <p style="margin: 0.5rem 0 1rem 0; color: #666; line-height: 1.5;">
-        Implementation and experiments with Vision Transformers for scene understanding.
-        <!-- <br><span style="font-style: italic; color: #888;">(Private repository, coming soon)</span> -->
-      </p>
+    <div class="project-body">
+      <h4>Vision Transformer Experiments</h4>
+      <ul class="project-tags"><li>Deep learning</li></ul>
+      <p>Implementation and experiments with Vision Transformers for scene understanding.</p>
       <div class="about-project-actions">
-        <a href="https://usharma002.github.io/posts/transformer-model/" class="about-project-action">Blog Post</a>
+        <a href="/posts/transformer-model/" class="about-project-action">Blog Post</a>
       </div>
     </div>
-  </div>
+  </article>
 </section>
-
-
 
 <style>
 /* About Section Styles */
@@ -169,8 +149,8 @@ summary: "about"
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 3.5rem;
-  padding: 1.5rem 1rem;
+  gap: 1.5rem 3rem;
+  padding: 1.5rem 2rem 0.5rem;
   font-family: system-ui, -apple-system, sans-serif;
   max-width: 800px;
   margin: 0 auto;
@@ -189,12 +169,6 @@ summary: "about"
   box-shadow: 0 8px 24px rgba(0,0,0,0.12);
   margin: 0 auto;
   border: 4px solid var(--theme, #fff);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.profile-image:hover {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 12px 28px rgba(0,0,0,0.18);
 }
 
 .profile-name {
@@ -231,12 +205,12 @@ summary: "about"
   border-radius: 50%;
   color: white;
   text-decoration: none;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease;
+  transition: opacity 0.15s ease;
 }
 
-.social-icon:hover {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+.social-icon:hover,
+.social-icon:focus-visible {
+  opacity: 0.8;
   color: white;
   text-decoration: none;
 }
@@ -246,124 +220,74 @@ summary: "about"
 .github-icon { background-color: #24292f; }
 .dark .github-icon, .dark .github-icon:hover { background-color: #e6e6e6; color: #24292f; }
 
+.about-rule {
+  margin: 2.5rem auto 2.5rem;
+  max-width: calc(800px - 4rem);
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.about-h3 { margin-bottom: 0.6rem; font-size: 1.8rem; }
+.bio-text { line-height: 1.7; font-size: 1.05rem; margin-bottom: 1rem; color: var(--content); }
+
+.about-projects { max-width: 800px; margin: 0 auto; padding: 0 2rem; }
+.about-lede { margin: 0 0 2.2rem; color: var(--secondary); line-height: 1.6; }
+
+.project-body h4 { margin: 0 0 0.45rem; font-size: 1.1rem; line-height: 1.25; }
+.project-body p { margin: 0.5rem 0 1rem; color: var(--secondary); line-height: 1.55; font-size: 0.97rem; }
+
+.project-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.project-tags li {
+  margin: 0;
+  padding: 0.05rem 0.55rem;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .project-container {
-  display: flex !important;
-  gap: 2.25rem !important;
-  align-items: stretch !important;
-  margin-bottom: 2.8rem !important;
-}
-
-.project-container > div:last-child {
-  flex: 1;
-  min-width: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  gap: 2rem;
+  align-items: center;
+  margin-bottom: 2.6rem;
+}
+.project-container .project-body { flex: 1; min-width: 0; }
+
+.project-media {
+  position: relative;
+  width: 280px;
+  aspect-ratio: 8 / 5;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--code-bg);
 }
 
-.project-container h4 {
-  margin: 0 0 0.6rem 0 !important;
-  line-height: 1.25;
-}
-
-.project-container p {
-  margin: 0.4rem 0 1rem 0 !important;
-}
-
-.project-img-hover:hover img:first-child {
-  opacity: 0 !important;
-}
-.project-img-hover:hover img:last-child {
-  opacity: 1 !important;
-}
-.project-img-hover img:last-child {
-  pointer-events: none;
-}
-.project-img-hover img {
+.project-img-hover img,
+.project-img-hover-split img,
+.split-static {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   transition: opacity 0.3s;
 }
+.project-img-hover img:last-child,
+.project-img-hover-split .hover-gif { opacity: 0; pointer-events: none; }
+.project-img-hover:hover img:first-child,
+.project-img-hover-split:hover .split-static { opacity: 0; }
+.project-img-hover:hover img:last-child,
+.project-img-hover-split:hover .hover-gif { opacity: 1; }
 
-.project-img-hover-split:hover .split-static {
-  opacity: 0 !important;
-}
-.project-img-hover-split:hover .hover-gif {
-  opacity: 1 !important;
-}
-
-/* Tablet and larger (keep desktop layout) */
-@media (min-width: 769px) {
-  .project-container {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 2.25rem !important;
-    align-items: stretch !important;
-  }
-  .project-img-hover, .project-img-hover-split {
-    width: 320px !important;
-    height: 200px !important;
-  }
-}
-
-/* Mobile devices (switch to vertical layout) */
 @media (max-width: 768px) {
-  section {
-    padding: 0 1rem !important;
-  }
-  
-  .project-container {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 1.1rem !important;
-    margin-bottom: 2rem !important;
-  }
-  
-  .project-img-hover, .project-img-hover-split {
-    width: 100% !important;
-    max-width: 320px !important;
-    height: 200px !important;
-    margin: 0 auto !important;
-  }
-  
-  h3 {
-    font-size: 1.3rem !important;
-  }
-  
-  h4 {
-    font-size: 0.95rem !important;
-  }
-  
-  p {
-    font-size: 0.9rem !important;
-  }
-}
-
-/* Small phones */
-@media (max-width: 480px) {
-  section {
-    padding: 0 0.75rem !important;
-  }
-  
-  .project-container {
-    flex-direction: column !important;
-    gap: 0.8rem !important;
-  }
-  
-  .project-img-hover, .project-img-hover-split {
-    width: 100% !important;
-    max-width: 280px !important;
-    height: 176px !important;
-  }
-  
-  h3 {
-    font-size: 1.1rem !important;
-  }
-  
-  h4 {
-    font-size: 0.9rem !important;
-  }
-  
-  p {
-    font-size: 0.85rem !important;
-  }
+  .about-hero { padding: 1rem 1rem 0; }
+  .about-projects { padding: 0 1rem; }
+  .about-rule { margin: 2rem 1rem; }
+  .project-container { flex-direction: column; align-items: stretch; gap: 1rem; margin-bottom: 2.2rem; }
+  .project-media { width: 100%; }
+  .about-h3 { font-size: 1.4rem; }
 }
 </style>
