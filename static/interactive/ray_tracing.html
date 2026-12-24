@@ -1,1057 +1,340 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Path tracer workbench</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Merriweather:ital,wght@0,300;0,700;1,300&family=Source+Code+Pro:wght@400;700&display=swap">
-    <link rel="stylesheet" href="/interactive/pt/embed.css">
-    <style>
-        html, body { height: 100%; overflow: hidden; }
-        body { font-size: 13px; }
-        #ui {
-            position: absolute; top: 8px; left: 8px; width: 270px; z-index: 10; user-select: none;
-            background: color-mix(in srgb, var(--bg) 88%, transparent); padding: 10px 12px;
-            border: 1px solid var(--border);
-        }
-        #previewContainer { position: absolute; top: 8px; right: 8px; border: 1px solid var(--border); background: var(--bg); }
-        #previewCanvas { display: block; width: 192px; height: 192px; image-rendering: pixelated; }
-        .preview-label { color: var(--muted); font-size: 11px; text-align: center; padding: 3px 0; }
-        #pixelHighlight { position: absolute; border: 2px solid var(--accent); pointer-events: none; display: none; }
-        h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
-        .btn-group { display: flex; margin-bottom: 8px; }
-        .btn-group button { flex: 1; }
-        .btn-group button + button { margin-left: -1px; }
-        button { padding: 4px 8px; }
-        button.active { background: var(--text); border-color: var(--text); color: var(--bg); }
-        .controls { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
-        .controls > button { width: 100%; margin-bottom: 6px; }
-        .control-row { display: flex; gap: 0; margin-top: 6px; }
-        .control-row button { flex: 1; }
-        .control-row button + button { margin-left: -1px; }
-        .status { font-size: 12px; color: var(--muted); line-height: 1.5; }
-        .status span { color: var(--text); font-family: var(--mono); }
-        label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; margin-top: 6px; }
-        .timeline-info { margin-top: 8px; font-size: 12px; text-align: center; color: var(--muted); }
-        .timeline-info span { color: var(--accent); font-family: var(--mono); }
-        .sub { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-        .pair { display: flex; gap: 4px; margin-bottom: 6px; }
-        .pair input { flex: 1; min-width: 0; }
-        #colorPreview { width: 100%; height: 22px; border: 1px solid var(--border); background: #000; }
-    </style>
-    
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Path tracing a Cornell box</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Source+Code+Pro:wght@400;700&display=swap">
+<link rel="stylesheet" href="/interactive/pt/embed.css">
+<style>
+  html, body { height: 100%; }
+  body { padding: 6px 8px; display: flex; flex-direction: column; }
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 220px; gap: 14px; margin-top: 8px; }
+  #view { position: relative; min-width: 0; min-height: 0; cursor: grab; touch-action: pan-y; }
+  #view:active { cursor: grabbing; }
+  #view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; cursor: crosshair; outline: 1px solid var(--border); }
+  #side { min-width: 0; }
+  #pic { position: relative; align-self: start; }
+  #mark { position: absolute; width: 9px; height: 9px; margin: -4.5px; border: 1.5px solid var(--accent); pointer-events: none; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 8px; table-layout: fixed; }
+  th:first-child { width: 20px; }
+  th:last-child { width: 112px; }
+  th { text-align: left; font-weight: 300; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--muted); padding: 1px 0; }
+  td { padding: 1px 0; height: 20px; line-height: 18px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td:last-child, th:last-child { text-align: right; }
+  td:last-child { font: 11.5px var(--mono); }
+  tr.now td { background: var(--faint); }
+  tfoot td { border: 0; }
+  i { font-style: italic; }
+  .sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; outline: 1px solid var(--muted); }
+  @media (max-width: 560px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    #side { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+    table { margin-top: 0; }
+  }
+</style>
 </head>
 <body>
-
-    <div id="ui">
-        <h3>Path Tracer Workbench</h3>
-        
-        <div class="btn-group">
-            <button id="btnVis" class="active" onclick="setMode('VISUAL')">Visual Scan</button>
-            <button id="btnDebug" onclick="setMode('DEBUG')">Timeline Debug</button>
-            <button id="btnAccum" onclick="setMode('ACCUMULATE')">Fast Render</button>
-        </div>
-
-        <div class="status">
-            <div>Mode: <span id="modeDisp">Visual Scan</span></div>
-            <div>Pixel: <span id="pixelDisp">0,0</span></div>
-            <div>Event: <span id="eventDisp">Ready</span></div>
-            <div id="sppDisplay" style="display:none;">Samples: <span id="sppDisp">0</span></div>
-        </div>
-
-        <div class="controls" id="visControls">
-            <button onclick="stepOnePixel()">▶ Trace Next Pixel</button>
-            <label>
-                <input type="checkbox" id="chkAuto" onchange="toggleAuto()"> Auto-Scan (Fast)
-            </label>
-            <label>
-                <input type="checkbox" id="chkCulling" onchange="toggleCulling()" checked> Enable Backface Culling
-            </label>
-        </div>
-
-        <div class="controls" id="debugControls" style="display:none;">
-            <div style="margin-bottom: 8px;">
-                <div class="sub">Select Pixel to Trace:</div>
-                <div class="pair">
-                    <input type="number" id="pixelX" min="0" max="63" value="32">
-                    <input type="number" id="pixelY" min="0" max="63" value="32">
-                </div>
-                <div class="sub">Click preview canvas or frustum to select</div>
-            </div>
-            
-            <button onclick="generateNewPath()">Generate Ray for Selected Pixel</button>
-            
-            <div style="margin-bottom: 8px;">
-                <div class="sub">Final Color Preview:</div>
-                <div id="colorPreview"></div>
-                <div id="colorText" class="sub" style="text-align:center;margin-top:3px">RGB(0.00, 0.00, 0.00)</div>
-            </div>
-            
-            <div class="control-row">
-                <button  onclick="stepTimeline(-1)">◀ Prev</button>
-                <button  onclick="stepTimeline(1)">Next ▶</button>
-            </div>
-            
-            <div class="timeline-info">
-                Step: <span id="stepCount">0</span> / <span id="maxSteps">0</span>
-            </div>
-            
-            <label>
-                <input type="checkbox" id="chkCullingDebug" onchange="toggleCulling()" checked> Enable Backface Culling
-            </label>
-            
-            <button onclick="toggleCameraEdit()" id="btnCamEdit">Edit Camera Transform</button>
-            
-            <div id="camEditPanel" style="display:none; margin-top: 8px;">
-                <div class="sub">Position:</div>
-                <div class="pair">
-                    <input type="number" id="camPosX" step="0.5" placeholder="X">
-                    <input type="number" id="camPosY" step="0.5" placeholder="Y">
-                    <input type="number" id="camPosZ" step="0.5" placeholder="Z">
-                </div>
-                <div class="sub">Rotation (degrees):</div>
-                <div class="pair">
-                    <input type="number" id="camRotX" step="5" placeholder="X">
-                    <input type="number" id="camRotY" step="5" placeholder="Y">
-                    <input type="number" id="camRotZ" step="5" placeholder="Z">
-                </div>
-                <button onclick="applyCameraTransform()">✓ Apply</button>
-                <button onclick="resetCamera()">↺ Reset</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="previewContainer">
-        <canvas id="previewCanvas" width="64" height="64" style="cursor: crosshair;"></canvas>
-        <div id="pixelHighlight"></div>
-        <div class="preview-label">64×64 Output (Click to select pixel)</div>
-    </div>
-
+<div class="row">
+  <div class="seg"><button id="prev" aria-label="previous vertex">◀</button><button id="next" aria-label="next vertex">▶</button><button id="new">new path</button></div>
+  <button id="run">pause</button>
+  <label class="grp">max depth <input id="depth" type="range" min="1" max="6" value="5" style="width:80px"> <b id="depthv">5</b></label>
+  <span class="readout"><b id="spp">0</b> <span class="k">spp</span></span>
+</div>
+<div class="main">
+  <div id="view"><canvas id="gl"></canvas><canvas id="over"></canvas></div>
+  <div id="side">
+    <div id="pic"><canvas id="img"></canvas><div id="mark"></div></div>
+    <table id="tab"></table>
+  </div>
+</div>
+<div class="hint">Click the image to choose a pixel. Drag the box to rotate it.</div>
 <script src="/interactive/pt/embed.js"></script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+<script>
+// CORE
+const WHITE = [0.73, 0.73, 0.73], RED = [0.65, 0.05, 0.05], GREEN = [0.12, 0.45, 0.15], LE = [12, 12, 12];
+const add = (a, b, s = 1) => [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const unit = a => scale(a, 1 / Math.hypot(...a));
 
-/* ==========================================
-   SCENE SETUP
-   ========================================== */
-const scene = new THREE.Scene();
-const viewerCam = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-viewerCam.position.set(10, 8, 25);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setClearColor(new THREE.Color(PT.c.bg));
-PT.onTheme(c => { renderer.setClearColor(new THREE.Color(c.bg)); });
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(viewerCam, renderer.domElement);
-controls.target.set(0, 5, 0);
-controls.enableDamping = true;
-
-// Lights (Visualization only)
-const ambient = new THREE.AmbientLight(0xffffff, 0.1);
-scene.add(ambient);
-const spotLight = new THREE.SpotLight(0xffffff, 1000);
-spotLight.position.set(5, 20, 15);
-spotLight.angle = 0.6;
-spotLight.penumbra = 0.5;
-spotLight.castShadow = true;
-spotLight.shadow.bias = -0.001;
-scene.add(spotLight);
-
-/* ==========================================
-   CORNELL BOX GEOMETRY
-   ========================================== */
-const worldObjects = [];
-const matWhite = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.8 });
-const matRed   = new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.8 });
-const matGreen = new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.8 });
-const matLight = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2 });
-
-function createPlane(w, h, mat, pos, rot, type='wall') {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.copy(pos);
-    mesh.rotation.set(rot.x, rot.y, rot.z);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    mesh.updateMatrixWorld();
-    worldObjects.push({ 
-        mesh, type, color: mat.color, 
-        emission: type==='light' ? new THREE.Color(10, 10, 10) : new THREE.Color(0,0,0) 
-    });
+const quads = [];                       // o + a u + b v with a, b in [0, 1]; the normal is u x v
+function quad(name, o, u, v, alb) { quads.push({ name, o, u, v, n: unit(cross(u, v)), alb, uu: dot(u, u), vv: dot(v, v) }); }
+function box(name, c, s, angle) {
+  const X = [Math.cos(angle) * s[0], 0, -Math.sin(angle) * s[0]], Y = [0, s[1], 0], Z = [Math.sin(angle) * s[2], 0, Math.cos(angle) * s[2]];
+  const at = (a, b, d) => add(add(add(c, X, a), Y, b), Z, d);
+  quad(name, at(-.5, -.5, .5), X, Y, WHITE);
+  quad(name, at(.5, -.5, -.5), scale(X, -1), Y, WHITE);
+  quad(name, at(.5, -.5, .5), scale(Z, -1), Y, WHITE);
+  quad(name, at(-.5, -.5, -.5), Z, Y, WHITE);
+  quad(name, at(-.5, .5, .5), X, scale(Z, -1), WHITE);
 }
+quad('floor', [-5, 0, 5], [10, 0, 0], [0, 0, -10], WHITE);
+quad('ceiling', [-5, 10, -5], [10, 0, 0], [0, 0, 10], WHITE);
+quad('back wall', [-5, 0, -5], [10, 0, 0], [0, 10, 0], WHITE);
+quad('red wall', [-5, 0, 5], [0, 0, -10], [0, 10, 0], RED);
+quad('green wall', [5, 0, -5], [0, 0, 10], [0, 10, 0], GREEN);
+quad('light', [-1.5, 9.99, -1.5], [3, 0, 0], [0, 0, 3], [0, 0, 0]);
+const LIGHT = 5;
+box('tall box', [-1.7, 3, -1.6], [3, 6, 3], 0.3);
+box('short box', [1.8, 1.5, 1.4], [3, 3, 3], -0.3);
 
-function createBox(w, h, d, mat, pos, rotY) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    mesh.position.copy(pos);
-    mesh.rotation.y = rotY;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    mesh.updateMatrixWorld();
-    worldObjects.push({ mesh, type:'mesh', color: mat.color, emission: new THREE.Color(0,0,0) });
+let hitT = 0;
+function intersect(o, d) {
+  let best = -1; hitT = Infinity;
+  for (let i = 0; i < quads.length; i++) {
+    const q = quads[i], n = q.n, dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
+    if (dn === 0) continue;
+    const t = ((q.o[0] - o[0]) * n[0] + (q.o[1] - o[1]) * n[1] + (q.o[2] - o[2]) * n[2]) / dn;
+    if (t < 1e-4 || t >= hitT) continue;
+    const x = o[0] + t * d[0] - q.o[0], y = o[1] + t * d[1] - q.o[1], z = o[2] + t * d[2] - q.o[2];
+    const a = x * q.u[0] + y * q.u[1] + z * q.u[2], b = x * q.v[0] + y * q.v[1] + z * q.v[2];
+    if (a < 0 || a > q.uu || b < 0 || b > q.vv) continue;
+    hitT = t; best = i;
+  }
+  return best;
 }
-
-// Build Cornell Box
-createPlane(10, 10, matWhite, new THREE.Vector3(0, 0, 0),  new THREE.Vector3(-Math.PI/2, 0, 0)); // Floor
-createPlane(10, 10, matWhite, new THREE.Vector3(0, 10, 0), new THREE.Vector3(Math.PI/2, 0, 0));  // Ceiling
-createPlane(10, 10, matWhite, new THREE.Vector3(0, 5, -5), new THREE.Vector3(0, 0, 0));          // Back
-createPlane(10, 10, matRed,   new THREE.Vector3(-5, 5, 0), new THREE.Vector3(0, Math.PI/2, 0));  // Left
-createPlane(10, 10, matGreen, new THREE.Vector3(5, 5, 0),  new THREE.Vector3(0, -Math.PI/2, 0)); // Right
-createPlane(3, 3, matLight,   new THREE.Vector3(0, 9.9, 0), new THREE.Vector3(Math.PI/2, 0, 0), 'light'); // Light
-createBox(3, 3, 3, matWhite, new THREE.Vector3(-1.5, 1.5, -1), 0.3);
-createBox(3, 6, 3, matWhite, new THREE.Vector3(2, 3, 1.5), -0.3);
-
-/* ==========================================
-   VIRTUAL CAMERA & IMAGE PLANE
-   ========================================== */
-const R_W = 64, R_H = 64;
-
-// Virtual Camera
-const vCam = new THREE.PerspectiveCamera(40, 1, 0.5, 2);
-vCam.position.set(0, 5, 16);
-vCam.lookAt(0, 5, 0);
-vCam.updateMatrixWorld();
-
-// Camera Helper
-const camHelper = new THREE.CameraHelper(vCam);
-camHelper.setColors(
-    new THREE.Color(0x444444), 
-    new THREE.Color(0x666666), 
-    new THREE.Color(0x888888), 
-    new THREE.Color(0xffffff), 
-    new THREE.Color(0x888888)
-);
-scene.add(camHelper);
-
-// Image Plane Texture
-const size = R_W * R_H;
-const data = new Uint8Array(4 * size);
-for (let i = 0; i < size; i++) { 
-    data[i*4]=0; data[i*4+1]=0; data[i*4+2]=0; data[i*4+3]=255; 
+function sampleCosine(n) {              // p(w) = cos(theta) / pi: uniform on the disc, projected up (Malley)
+  const r = Math.sqrt(Math.random()), phi = 2 * Math.PI * Math.random();
+  const t = unit(Math.abs(n[0]) > 0.5 ? cross(n, [0, 1, 0]) : cross(n, [1, 0, 0])), b = cross(n, t);
+  return add(add(scale(t, r * Math.cos(phi)), b, r * Math.sin(phi)), n, Math.sqrt(Math.max(0, 1 - r * r)));
 }
-
-const texture = new THREE.DataTexture(data, R_W, R_H);
-texture.needsUpdate = true;
-texture.minFilter = THREE.NearestFilter;
-texture.magFilter = THREE.NearestFilter;
-texture.flipY = false; // Don't flip - we handle orientation in NDC
-texture.colorSpace = THREE.SRGBColorSpace;  
-
-// Image Plane Mesh
-const dist = vCam.far;
-const vFOV = THREE.MathUtils.degToRad(vCam.fov);
-const planeHeight = 2 * Math.tan(vFOV / 2) * dist;
-const planeWidth = planeHeight * vCam.aspect;
-
-const imgPlaneGeo = new THREE.PlaneGeometry(planeWidth, planeHeight);
-const imgPlaneMat = new THREE.MeshBasicMaterial({ 
-    map: texture, 
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.9
-});
-const imgPlane = new THREE.Mesh(imgPlaneGeo, imgPlaneMat);
-imgPlane.position.set(0, 0, -dist);
-imgPlane.scale.y = -1; // Flip vertically to match screen space orientation
-vCam.add(imgPlane);
-scene.add(vCam);
-
-/* ==========================================
-   BACKFACE CULLING CONTROL
-   ========================================== */
-let cullingEnabled = true;
-
-window.toggleCulling = () => {
-    const visCheckbox = document.getElementById('chkCulling');
-    const debugCheckbox = document.getElementById('chkCullingDebug');
-    
-    // Get the state from whichever checkbox exists and was changed
-    if(visCheckbox && debugCheckbox) {
-        cullingEnabled = mode === 'VISUAL' ? visCheckbox.checked : debugCheckbox.checked;
-    } else {
-        cullingEnabled = visCheckbox?.checked ?? debugCheckbox?.checked ?? true;
+// the loop formulation; fills `path` with the vertices when one is given
+function trace(o, d, maxDepth, path) {
+  let beta = [1, 1, 1], L = [0, 0, 0];
+  for (let depth = 0; depth < maxDepth; depth++) {
+    const i = intersect(o, d);
+    if (i < 0) { if (path) path.push({ p: add(o, d, 4), name: 'left the scene', miss: true, beta }); break; }
+    const q = quads[i], p = add(o, d, hitT), front = dot(d, q.n) < 0;
+    const n = front ? q.n : scale(q.n, -1);
+    if (path) path.push({ p, n, name: q.name, beta, light: i === LIGHT && front });
+    if (i === LIGHT) { if (front) L = [beta[0] * LE[0], beta[1] * LE[1], beta[2] * LE[2]]; break; }
+    beta = [beta[0] * q.alb[0], beta[1] * q.alb[1], beta[2] * q.alb[2]];   // f_r cos / p = albedo
+    d = sampleCosine(n); o = p;
+  }
+  return L;
+}
+// radiance leaving a surface point, by next event estimation with weights 1, 0: same mean as trace(), much less noise
+function shade(q, p, maxDepth) {
+  let beta = [1, 1, 1], n = q.n, L = [0, 0, 0];
+  const l = quads[LIGHT], area = Math.sqrt(l.uu * l.vv);
+  for (let depth = 1; depth < maxDepth; depth++) {
+    beta = [beta[0] * q.alb[0], beta[1] * q.alb[1], beta[2] * q.alb[2]];
+    const y = add(add(l.o, l.u, Math.random()), l.v, Math.random()), e = add(y, p, -1), r2 = dot(e, e), w = scale(e, 1 / Math.sqrt(r2));
+    const cx = dot(w, n), cy = -dot(w, l.n);
+    if (cx > 0 && cy > 0 && intersect(p, w) === LIGHT) {
+      const g = cx * cy * area / (Math.PI * r2);
+      L = [L[0] + beta[0] * LE[0] * g, L[1] + beta[1] * LE[1] * g, L[2] + beta[2] * LE[2] * g];
     }
-    
-    // Update both checkboxes to stay in sync
-    if(visCheckbox) visCheckbox.checked = cullingEnabled;
-    if(debugCheckbox) debugCheckbox.checked = cullingEnabled;
-    
-    // Update all materials
-    worldObjects.forEach(obj => {
-        obj.mesh.material.side = cullingEnabled ? THREE.FrontSide : THREE.DoubleSide;
-        obj.mesh.material.needsUpdate = true;
-    });
+    const d = sampleCosine(n), i = intersect(p, d);
+    if (i < 0 || i === LIGHT) break;
+    q = quads[i]; p = add(p, d, hitT); n = dot(d, q.n) < 0 ? q.n : scale(q.n, -1);
+  }
+  return L;
+}
+const RES = 96, EYE = [0, 5, 18.5], TAN = Math.tan(21 * Math.PI / 180);      // pinhole camera looking down -z
+const cameraRay = (x, y) => unit([(2 * x / RES - 1) * TAN, (1 - 2 * y / RES) * TAN, -1]);
+// END CORE
+
+const $ = id => document.getElementById(id);
+const tone = v => 255 * (v <= 0.0031308 ? 12.92 * v : v >= 1 ? 1 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+const css = L => `rgb(${L.map(v => Math.round(tone(v))).join(',')})`;
+let maxDepth = 5, pixel = [40, 86], path = [], pathL = [0, 0, 0], step = 0, running = true;
+
+// Image: running mean of whole passes over all pixels
+const sum = new Float32Array(RES * RES * 3), pix = new Uint8ClampedArray(RES * RES * 4).fill(255), found = new Uint32Array(RES * RES);
+let spp = 0, row = 0;
+// Light maps for the 3D view: each texel holds the mean radiance leaving it
+const M = 24, maps = quads.map(() => ({ sum: new Float32Array(M * M * 3), px: new Uint8Array(M * M * 4).fill(255), n: 0 }));
+let mapQuad = 0;
+
+function renderRow() {
+  for (let x = 0; x < RES; x++) {
+    const L = trace(EYE, cameraRay(x + Math.random(), row + Math.random()), maxDepth), k = row * RES + x;
+    if (L[0] > 0) found[k]++;
+    for (let c = 0; c < 3; c++) { sum[3 * k + c] += L[c]; pix[4 * k + c] = tone(sum[3 * k + c] / (spp + 1)); }
+  }
+  if (++row === RES) { row = 0; spp++; }
+}
+function bakeQuad(i) {
+  const q = quads[i], m = maps[i];
+  m.n++;
+  for (let b = 0; b < M; b++) for (let a = 0; a < M; a++) {
+    const k = b * M + a;
+    const L = i === LIGHT ? LE : shade(q, add(add(q.o, q.u, (a + Math.random()) / M), q.v, (b + Math.random()) / M), maxDepth);
+    for (let c = 0; c < 3; c++) { m.sum[3 * k + c] += L[c]; m.px[4 * k + c] = Math.round(tone(m.sum[3 * k + c] / m.n)); }
+  }
+}
+function reset() {
+  sum.fill(0); found.fill(0); spp = row = 0;
+  maps.forEach(m => { m.sum.fill(0); m.n = 0; });
+  for (let k = 0; k < 3; k++) quads.forEach((q, i) => bakeQuad(i));
+  running = true; $('run').textContent = 'pause';
+  wake();
+}
+
+// 3D view: WebGL for the surfaces, a 2D canvas on top for the camera and the path
+let yaw = 0.62, pitch = 0.24;
+const TARGET = [0, 4.6, 7], DIST = 36, FOCAL = 1 / Math.tan(17 * Math.PI / 180);
+const gl = $('gl').getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
+let prog, buf, W = 1, H = 1, cam = {};
+if (gl) {
+  prog = gl.createProgram();
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, 'attribute vec2 a; uniform vec3 o, u, v, e, r, t, f; uniform vec2 s; varying vec2 w; void main() { vec3 p = o + a.x * u + a.y * v - e; float z = dot(p, f); w = a; gl_Position = vec4(dot(p, r) * s.x, dot(p, t) * s.y, z * 1.01 - 2.0, z); }'],
+    [gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D m; varying vec2 w; void main() { gl_FragColor = texture2D(m, w); }']]) {
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(prog, sh);
+  }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.DEPTH_TEST);
+}
+const texture = filter => {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
 };
+const texs = gl ? quads.map(() => texture(gl.LINEAR)) : [], imgTex = gl && texture(gl.NEAREST);
+const PLANE = 4, ph = PLANE * TAN;       // the image plane drawn in front of the camera
+const plane = { o: add(EYE, [-ph, ph, -PLANE]), u: [2 * ph, 0, 0], v: [0, -2 * ph, 0] };
 
-/* ==========================================
-   PIXEL SELECTION FOR TIMELINE DEBUG
-   ========================================== */
-let selectedPixelX = 32;
-let selectedPixelY = 32;
+function setCamera() {
+  const f = [-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+  const r = unit(cross(f, [0, 1, 0])), t = cross(r, f), s = FOCAL * Math.min(1.25, W / H / 1.12);
+  cam = { e: add(TARGET, f, -DIST), f, r, t, s: [s * H / W, s] };
+}
+function project(p) {
+  const d = add(p, cam.e, -1), z = dot(d, cam.f);
+  return [(1 + dot(d, cam.r) * cam.s[0] / z) * W / 2, (1 - dot(d, cam.t) * cam.s[1] / z) * H / 2, cam.s[1] / z * H / 2];
+}
+const facing = q => dot(add(cam.e, q.o, -1), q.n) > 0;
+function drawSurfaces() {
+  if (!gl) return;
+  gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const U = n => gl.getUniformLocation(prog, n);
+  gl.uniform3fv(U('e'), cam.e); gl.uniform3fv(U('f'), cam.f); gl.uniform3fv(U('r'), cam.r); gl.uniform3fv(U('t'), cam.t); gl.uniform2fv(U('s'), cam.s);
+  const put = (q, tex, n, px) => {
+    gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.uniform3fv(U('o'), q.o); gl.uniform3fv(U('u'), q.u); gl.uniform3fv(U('v'), q.v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  quads.forEach((q, i) => { if (facing(q)) put(q, texs[i], M, maps[i].px); });
+  put(plane, imgTex, RES, new Uint8Array(pix.buffer));
+}
+function drawOverlay() {
+  const g = PT.fit($('over'), W, H), c = PT.c;
+  const line = (a, b, col, w, dash) => {
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+  };
+  const loop = (q, col, w) => {
+    const k = [q.o, add(q.o, q.u), add(add(q.o, q.u), q.v), add(q.o, q.v)].map(project);
+    k.forEach((a, i) => line(a, k[(i + 1) % 4], col, w));
+  };
+  quads.slice(0, 5).forEach(q => { if (!facing(q)) loop(q, c.border, 1); });
+  const eye = project(EYE);
+  [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => line(eye, project(add(add(plane.o, plane.u, a), plane.v, b)), c.muted, 0.8));
+  loop(plane, c.muted, 1);
+  g.font = "300 13px Merriweather, Georgia, serif"; g.textAlign = 'center';
+  g.fillStyle = c.muted; g.fillText('camera', eye[0], eye[1] + 20);
 
-function updatePixelHighlight() {
-    const highlight = document.getElementById('pixelHighlight');
-    const canvas = document.getElementById('previewCanvas');
-    const rect = canvas.getBoundingClientRect();
-    
-    const pixelWidth = rect.width / R_W;
-    const pixelHeight = rect.height / R_H;
-    
-    highlight.style.left = (selectedPixelX * pixelWidth) + 'px';
-    highlight.style.top = (selectedPixelY * pixelHeight) + 'px';
-    highlight.style.width = pixelWidth + 'px';
-    highlight.style.height = pixelHeight + 'px';
-    highlight.style.display = mode === 'DEBUG' ? 'block' : 'none';
+  const halo = (a, b, col, w, dash) => { line(a, b, PT.alpha(c.bg, 0.75), w + 2.4); line(a, b, col, w, dash); };
+  let from = eye;
+  path.slice(0, step).forEach((v, i) => {
+    const to = project(v.p), l = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1, ux = (to[0] - from[0]) / l, uy = (to[1] - from[1]) / l;
+    halo(from, to, c.accent, 1.8, v.miss && [4, 4]);
+    const mx = (from[0] + to[0]) / 2, my = (from[1] + to[1]) / 2;
+    g.fillStyle = c.accent; g.beginPath(); g.moveTo(mx + ux * 6, my + uy * 6); g.lineTo(mx - ux * 4 - uy * 4.5, my - uy * 4 + ux * 4.5); g.lineTo(mx - ux * 4 + uy * 4.5, my - uy * 4 - ux * 4.5); g.fill();
+    from = to;
+  });
+  const last = path[step - 1];
+  if (last && last.n && !last.light && step < maxDepth) {       // p(w) = cos(theta) / pi as a polar plot: a sphere touching the surface
+    const a = project(add(last.p, last.n, 0.8));
+    g.beginPath(); g.arc(a[0], a[1], 0.8 * a[2], 0, 7); g.fillStyle = PT.alpha(c.accent2, 0.3); g.fill(); g.strokeStyle = c.accent2; g.lineWidth = 1; g.stroke();
+  }
+  path.slice(0, step).forEach((v, i) => {
+    if (v.miss) return;
+    const p = project(v.p);
+    g.beginPath(); g.arc(p[0], p[1], 3.4, 0, 7); g.fillStyle = c.bg; g.fill(); g.strokeStyle = c.accent; g.lineWidth = 1.8; g.stroke();
+    g.font = "italic 300 14px Merriweather, Georgia, serif"; g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = PT.alpha(c.bg, 0.85); g.fillStyle = c.text;
+    const s = 'x' + '₀₁₂₃₄₅₆₇₈'[i + 1]; g.strokeText(s, p[0] + 8, p[1] - 6); g.fillText(s, p[0] + 8, p[1] - 6);
+  });
 }
 
-function setupPixelSelection() {
-    // Click on preview canvas
-    canvas2d.addEventListener('click', (e) => {
-        if(mode !== 'DEBUG') return;
-        
-        const rect = canvas2d.getBoundingClientRect();
-        const scaleX = R_W / rect.width;
-        const scaleY = R_H / rect.height;
-        
-        const x = Math.floor((e.clientX - rect.left) * scaleX);
-        const y = Math.floor((e.clientY - rect.top) * scaleY);
-        
-        if(x >= 0 && x < R_W && y >= 0 && y < R_H) {
-            selectedPixelX = x;
-            selectedPixelY = y;
-            document.getElementById('pixelX').value = x;
-            document.getElementById('pixelY').value = y;
-            updatePixelHighlight();
-            generateNewPath();
-        }
-    });
-
-    // Click on frustum plane
-    const raycasterClick = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-
-    window.addEventListener('click', (e) => {
-        if(mode !== 'DEBUG') return;
-        
-        // Skip if clicking on UI elements
-        if(e.target.closest('#ui') || e.target.closest('#previewContainer')) return;
-        
-        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-        
-        raycasterClick.setFromCamera(mouse, viewerCam);
-        const intersects = raycasterClick.intersectObject(imgPlane, false);
-        
-        if(intersects.length > 0) {
-            const uv = intersects[0].uv;
-            // Account for vertical flip
-            const x = Math.floor(uv.x * R_W);
-            const y = Math.floor((1 - uv.y) * R_H);
-            
-            if(x >= 0 && x < R_W && y >= 0 && y < R_H) {
-                selectedPixelX = x;
-                selectedPixelY = y;
-                document.getElementById('pixelX').value = x;
-                document.getElementById('pixelY').value = y;
-                updatePixelHighlight();
-                generateNewPath();
-            }
-        }
-    });
+const rgb = v => v.map(x => x.toFixed(2)).join(' ');
+function drawTable() {
+  let h = '<thead><tr><th></th><th>hit</th><th>throughput <i>β</i></th></tr></thead><tbody>';
+  for (let i = 0; i < maxDepth; i++) {
+    const v = i < step && path[i];
+    h += v ? `<tr class="${i === step - 1 ? 'now' : ''}"><td><i>x</i><sub>${v.miss ? '' : i + 1}</sub></td><td>${v.name}</td><td>${rgb(v.beta)}</td></tr>`.replace(v.miss ? '<i>x</i><sub></sub>' : '\0', '') : '<tr><td></td><td></td><td></td></tr>';
+  }
+  const end = step === path.length, k = pixel[1] * RES + pixel[0], n = spp + (pixel[1] < row ? 1 : 0);
+  const mean = n ? [0, 1, 2].map(c => sum[3 * k + c] / n) : [0, 0, 0];
+  h += `</tbody><tfoot><tr><td colspan="2">${end ? `<span class="sw" style="background:${css(pathL)}"></span>this path, <i>β L</i><sub>e</sub>` : ''}</td><td>${end ? rgb(pathL) : ''}</td></tr>`
+     + `<tr><td colspan="2"><span class="sw" style="background:${css(mean)}"></span>pixel mean</td><td>${rgb(mean)}</td></tr>`
+     + `<tr><td colspan="2">found the light</td><td>${n ? Math.round(100 * found[k] / n) : 0}%</td></tr></tfoot>`;
+  $('tab').innerHTML = h;
+  $('prev').disabled = step <= 1; $('next').disabled = end; $('spp').textContent = spp;
+}
+function drawImage() {
+  $('img').getContext('2d').putImageData(new ImageData(pix, RES, RES), 0, 0);
+  const s = $('img').clientWidth / RES;
+  $('mark').style.left = (pixel[0] + 0.5) * s + 'px'; $('mark').style.top = (pixel[1] + 0.5) * s + 'px';
+}
+function newPath(showAll) {
+  path = [];
+  pathL = trace(EYE, cameraRay(pixel[0] + Math.random(), pixel[1] + Math.random()), maxDepth, path);
+  step = showAll ? path.length : 1;
+  wake();
 }
 
-/* ==========================================
-   RAY TRACING ENGINE
-   ========================================== */
-const raycaster = new THREE.Raycaster();
-const MAX_BOUNCES = 3;
-const accumBuffer = new Float32Array(size * 3);
-const countBuffer = new Float32Array(size);
-
-// 2D Preview Canvas
-const canvas2d = document.getElementById('previewCanvas');
-const ctx2d = canvas2d.getContext('2d');
-
-function syncPreviewCanvas() {
-    const imgData = ctx2d.createImageData(R_W, R_H);
-    imgData.data.set(data);
-    ctx2d.putImageData(imgData, 0, 0);
+let raf = 0;
+const MAX_SPP = 512;
+function frame() {
+  raf = 0;
+  if (!PT.visible) return;
+  const busy = running && spp < MAX_SPP;
+  if (busy) {
+    const t = performance.now();
+    while (performance.now() - t < 9 && spp < MAX_SPP) { renderRow(); if (row % 6 === 0) { bakeQuad(mapQuad); mapQuad = (mapQuad + 1) % quads.length; } }
+    raf = requestAnimationFrame(frame);
+  }
+  setCamera(); drawSurfaces(); drawOverlay(); drawImage(); drawTable();
+}
+function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+function resize() {
+  const r = $('view').getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  W = Math.max(1, r.width); H = Math.max(1, r.height);
+  $('gl').width = W * dpr; $('gl').height = H * dpr;
+  wake();
 }
 
-function intersect(ray) {
-    raycaster.ray.copy(ray);
-    const hits = raycaster.intersectObjects(worldObjects.map(o => o.mesh), false);
-    if (hits.length > 0) {
-        const hit = hits[0];
-        const objData = worldObjects.find(o => o.mesh === hit.object);
-        let normal = hit.face.normal.clone().applyQuaternion(hit.object.quaternion).normalize();
-        if (normal.dot(ray.direction) > 0) normal.negate();
-        return { point: hit.point, normal: normal, obj: objData };
-    }
-    return null;
-}
-
-function getRay(px, py) {
-    // NDC: flip Y so (0,0) is top-left, (R_W-1, R_H-1) is bottom-right
-    const ndcX = (px / R_W) * 2 - 1;
-    const ndcY = -((py / R_H) * 2 - 1); // Negative to flip Y axis
-    
-    const ray = new THREE.Ray();
-    ray.origin.setFromMatrixPosition(vCam.matrixWorld);
-    ray.direction.set(ndcX, ndcY, 0.5).unproject(vCam).sub(ray.origin).normalize();
-    return ray;
-}
-
-function tracePath(ray, depth) {
-    if (depth > MAX_BOUNCES) return new THREE.Color(0,0,0);
-    const hit = intersect(ray);
-    if (!hit) return new THREE.Color(0,0,0);
-    
-    // If we hit a light, return its emission directly (don't multiply by material color)
-    if (hit.obj.type === 'light') return hit.obj.emission.clone();
-
-    const rand = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
-    if (rand.dot(hit.normal) < 0) rand.negate();
-    const nextDir = new THREE.Vector3().copy(hit.normal).add(rand).normalize();
-    
-    const incoming = tracePath(new THREE.Ray(hit.point.clone().addScaledVector(hit.normal, 0.01), nextDir), depth+1);
-    return hit.obj.color.clone().multiply(incoming);
-}
-
-function updatePixelTexture(px, py, r, g, b) {
-    const idx = (py * R_W + px) * 4;
-    data[idx] = Math.min(1, r) * 255;
-    data[idx+1] = Math.min(1, g) * 255;
-    data[idx+2] = Math.min(1, b) * 255;
-    data[idx+3] = 255;
-    texture.needsUpdate = true;
-    syncPreviewCanvas();
-}
-
-/* ==========================================
-   VISUALIZATION ASSETS
-   ========================================== */
-const debugGroup = new THREE.Group();
-scene.add(debugGroup);
-
-const sphereGeo = new THREE.SphereGeometry(0.6, 16, 8, 0, Math.PI*2, 0, Math.PI/2);
-const bsdfMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.15 });
-
-function visualizeRay(start, end, color) {
-    const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
-    const mat = new THREE.LineBasicMaterial({ color: color, linewidth: 2 });
-    debugGroup.add(new THREE.Line(geo, mat));
-    
-    const dot = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,0.15), new THREE.MeshBasicMaterial({color: color}));
-    dot.position.copy(end);
-    debugGroup.add(dot);
-}
-
-/* ==========================================
-   MODE 1: VISUAL SCAN (Fast Pixel-by-Pixel)
-   ========================================== */
-let currentPx = 0;
-let currentPy = 0;
-let isAuto = false;
-let mode = 'VISUAL';
-
-window.stepOnePixel = () => {
-    debugGroup.clear();
-
-    const ray = getRay(currentPx + 0.5, currentPy + 0.5);
-    
-    let currRay = ray;
-    let throughput = new THREE.Color(1,1,1);
-    let finalColor = new THREE.Color(0,0,0);
-    let hitLight = false;
-
-    for(let i=0; i<=MAX_BOUNCES; i++) {
-        const hit = intersect(currRay);
-        const end = hit ? hit.point : currRay.origin.clone().addScaledVector(currRay.direction, 10);
-        
-        visualizeRay(currRay.origin, end, 0xfbc531);
-
-        if(!hit) break;
-        
-        if(hit.obj.type === 'light') {
-            finalColor = hit.obj.emission.clone().multiply(throughput);
-            hitLight = true;
-            break;
-        }
-
-        throughput.multiply(hit.obj.color);
-        
-        const rand = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
-        if (rand.dot(hit.normal) < 0) rand.negate();
-        const nextDir = new THREE.Vector3().copy(hit.normal).add(rand).normalize();
-        currRay = new THREE.Ray(hit.point.clone().addScaledVector(hit.normal, 0.01), nextDir);
-    }
-
-    updatePixelTexture(currentPx, currentPy, finalColor.r, finalColor.g, finalColor.b);
-
-    document.getElementById('pixelDisp').innerText = `${currentPx}, ${currentPy}`;
-    document.getElementById('eventDisp').innerText = hitLight ? 
-        `Radiance: ${finalColor.r.toFixed(1)},${finalColor.g.toFixed(1)},${finalColor.b.toFixed(1)}` : "Shadow";
-
-    currentPx++;
-    if(currentPx >= R_W) {
-        currentPx = 0;
-        currentPy++;
-        if(currentPy >= R_H) currentPy = 0;
-    }
-}
-
-window.toggleAuto = () => {
-    isAuto = document.getElementById('chkAuto').checked;
-    if(isAuto && mode === 'VISUAL') loopVisual();
-}
-
-function loopVisual() {
-    if(!isAuto || mode !== 'VISUAL') return;
-    stepOnePixel();
-    setTimeout(() => requestAnimationFrame(loopVisual), 5); // Fast scan
-}
-
-/* ==========================================
-   MODE 2: TIMELINE DEBUG (Step-by-Step)
-   ========================================== */
-let timeline = [];
-let currentStepIndex = 0;
-
-// Compute full path with recursive color tracking
-function computePathRecursive(ray, depth, pathHistory) {
-    const hit = intersect(ray);
-    
-    if (!hit) {
-        pathHistory.push({ 
-            type: 'miss', 
-            start: ray.origin.clone(), 
-            end: ray.origin.clone().addScaledVector(ray.direction, 10),
-            color: new THREE.Color(0, 0, 0),
-            bounce: depth
-        });
-        return new THREE.Color(0, 0, 0);
-    }
-    
-    pathHistory.push({ 
-        type: 'travel', 
-        start: ray.origin.clone(), 
-        end: hit.point,
-        bounce: depth
-    });
-    
-    pathHistory.push({ 
-        type: 'hit', 
-        pos: hit.point, 
-        normal: hit.normal, 
-        obj: hit.obj,
-        bounce: depth
-    });
-    
-    if (hit.obj.type === 'light') {
-        const lightColor = hit.obj.emission.clone();
-        pathHistory.push({ 
-            type: 'light_hit', 
-            pos: hit.point,
-            color: lightColor,
-            bounce: depth
-        });
-        return lightColor;
-    }
-    
-    if (depth >= MAX_BOUNCES) {
-        pathHistory.push({ 
-            type: 'max_depth', 
-            pos: hit.point,
-            color: new THREE.Color(0, 0, 0),
-            bounce: depth
-        });
-        return new THREE.Color(0, 0, 0);
-    }
-    
-    // Sample BSDF
-    const rand = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
-    if (rand.dot(hit.normal) < 0) rand.negate();
-    const nextDir = new THREE.Vector3().copy(hit.normal).add(rand).normalize();
-    
-    pathHistory.push({ 
-        type: 'bsdf', 
-        pos: hit.point, 
-        normal: hit.normal, 
-        outDir: nextDir,
-        bounce: depth
-    });
-    
-    const nextRay = new THREE.Ray(hit.point.clone().addScaledVector(hit.normal, 0.01), nextDir);
-    const incomingColor = computePathRecursive(nextRay, depth + 1, pathHistory);
-    const returnColor = hit.obj.color.clone().multiply(incomingColor);
-    
-    // Mark return event
-    pathHistory.push({ 
-        type: 'return', 
-        pos: hit.point,
-        color: returnColor,
-        bounce: depth,
-        text: `Return: RGB(${returnColor.r.toFixed(2)}, ${returnColor.g.toFixed(2)}, ${returnColor.b.toFixed(2)})`
-    });
-    
-    return returnColor;
-}
-
-window.generateNewPath = () => {
-    debugGroup.clear();
-    timeline = [];
-    currentStepIndex = 0;
-
-    // Use selected pixel
-    const ray = getRay(selectedPixelX + 0.5, selectedPixelY + 0.5);
-    
-    timeline.push({ type: 'start', ray: ray.clone() });
-    
-    const pathHistory = [];
-    const finalColor = computePathRecursive(ray, 0, pathHistory);
-    
-    timeline.push(...pathHistory);
-    
-    timeline.push({ 
-        type: 'final', 
-        color: finalColor,
-        text: `Final: RGB(${finalColor.r.toFixed(2)}, ${finalColor.g.toFixed(2)}, ${finalColor.b.toFixed(2)})`
-    });
-
-    // Update color preview
-    const colorPreview = document.getElementById('colorPreview');
-    const colorText = document.getElementById('colorText');
-    
-    // Gamma correct for display
-    const displayR = Math.pow(Math.min(finalColor.r, 1), 1/2.2);
-    const displayG = Math.pow(Math.min(finalColor.g, 1), 1/2.2);
-    const displayB = Math.pow(Math.min(finalColor.b, 1), 1/2.2);
-    
-    colorPreview.style.background = `rgb(${displayR*255}, ${displayG*255}, ${displayB*255})`;
-    colorText.innerText = `Pixel (${selectedPixelX}, ${selectedPixelY}): RGB(${finalColor.r.toFixed(2)}, ${finalColor.g.toFixed(2)}, ${finalColor.b.toFixed(2)})`;
-    
-    // Show if path hit light or is in shadow
-    if(finalColor.r === 0 && finalColor.g === 0 && finalColor.b === 0) {
-        colorText.innerText += ' - Shadow/Miss';
-        colorText.style.color = PT.c.bad;
-    } else {
-        colorText.style.color = PT.c.c3;
-    }
-
-    document.getElementById('maxSteps').innerText = timeline.length;
-    document.getElementById('stepCount').innerText = 0;
-    document.getElementById('eventDisp').innerText = `Pixel (${selectedPixelX}, ${selectedPixelY}) - ` + 
-        (finalColor.r === 0 && finalColor.g === 0 && finalColor.b === 0 ? "No Light" : "Light Found!");
-    
-    stepTimeline(1);
+$('img').width = $('img').height = RES;
+$('img').onclick = e => {
+  const r = $('img').getBoundingClientRect(), at = v => Math.min(RES - 1, Math.max(0, Math.floor(v * RES)));
+  pixel = [at((e.clientX - r.left) / r.width), at((e.clientY - r.top) / r.height)];
+  newPath(true);
 };
-
-window.stepTimeline = (dir) => {
-    const newIndex = Math.min(Math.max(currentStepIndex + dir, 0), timeline.length);
-    if (newIndex === currentStepIndex) return;
-    
-    currentStepIndex = newIndex;
-    document.getElementById('stepCount').innerText = currentStepIndex;
-    
-    debugGroup.clear();
-    
-    let statusText = "";
-
-    for(let i=0; i<currentStepIndex; i++) {
-        const event = timeline[i];
-        
-        if (event.type === 'travel') {
-            // Color ray by its eventual return color if available
-            let rayColor = 0xfbc531; // Default yellow
-            
-            // Look ahead for return event at same bounce level
-            for(let j=i+1; j<timeline.length; j++) {
-                if(timeline[j].type === 'return' && timeline[j].bounce === event.bounce) {
-                    const col = timeline[j].color;
-                    rayColor = new THREE.Color(col.r, col.g, col.b);
-                    break;
-                }
-            }
-            
-            const geo = new THREE.BufferGeometry().setFromPoints([event.start, event.end]);
-            const mat = new THREE.LineBasicMaterial({ color: rayColor, linewidth: 2 });
-            debugGroup.add(new THREE.Line(geo, mat));
-            statusText = `Ray Bounce ${event.bounce}`;
-        }
-        else if (event.type === 'hit') {
-            const dot = new THREE.Mesh(
-                new THREE.BoxGeometry(0.15,0.15,0.15), 
-                new THREE.MeshBasicMaterial({color:0xe74c3c})
-            );
-            dot.position.copy(event.pos);
-            debugGroup.add(dot);
-            statusText = `Hit ${event.obj.type === 'light' ? 'Light' : 'Surface'}`;
-        }
-        else if (event.type === 'bsdf') {
-            if (i === currentStepIndex - 1) {
-                const hemi = new THREE.Mesh(sphereGeo, bsdfMat);
-                hemi.position.copy(event.pos);
-                const up = new THREE.Vector3(0, 1, 0);
-                hemi.quaternion.setFromUnitVectors(up, event.normal);
-                debugGroup.add(hemi);
-
-                const arrowN = new THREE.ArrowHelper(event.normal, event.pos, 1.0, 0x00a8ff, 0.3, 0.1);
-                debugGroup.add(arrowN);
-                const arrowS = new THREE.ArrowHelper(event.outDir, event.pos, 0.8, 0xfbc531, 0.3, 0.1);
-                debugGroup.add(arrowS);
-                statusText = "BSDF Sampling";
-            }
-        }
-        else if (event.type === 'return') {
-            if (i === currentStepIndex - 1) {
-                statusText = event.text;
-                
-                // Visualize return color
-                const sphere = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.3, 16, 16),
-                    new THREE.MeshBasicMaterial({ color: event.color })
-                );
-                sphere.position.copy(event.pos);
-                debugGroup.add(sphere);
-            }
-        }
-        else if (event.type === 'final') {
-            if (i === currentStepIndex - 1) {
-                statusText = event.text;
-            }
-        }
-        else if (event.type === 'light_hit') {
-            statusText = "Hit Light Source";
-        }
-    }
-    document.getElementById('eventDisp').innerText = statusText || "Start";
+$('prev').onclick = () => { step = Math.max(1, step - 1); wake(); };
+$('next').onclick = () => { step = Math.min(path.length, step + 1); wake(); };
+$('new').onclick = () => newPath(true);
+$('run').onclick = () => { running = !running; $('run').textContent = running ? 'pause' : 'render'; wake(); };
+$('depth').oninput = e => { maxDepth = +e.target.value; $('depthv').textContent = maxDepth; reset(); newPath(true); };
+let drag = null;
+$('view').onpointerdown = e => { drag = [e.clientX, e.clientY, yaw, pitch]; $('view').setPointerCapture(e.pointerId); };
+$('view').onpointermove = e => {
+  if (!drag) return;
+  yaw = drag[2] - (e.clientX - drag[0]) * 0.008; pitch = Math.min(1.3, Math.max(-0.4, drag[3] + (e.clientY - drag[1]) * 0.008)); wake();
 };
+$('view').onpointerup = $('view').onpointercancel = () => { drag = null; };
+new ResizeObserver(resize).observe($('view'));
+PT.onTheme(wake); PT.onVisible(v => { if (v) wake(); });
 
-/* ==========================================
-   CAMERA TRANSFORM EDITING (Blender-style)
-   ========================================== */
-const defaultCamPos = { x: 0, y: 5, z: 16 };
-const defaultCamRot = { x: 0, y: 0, z: 0 };
-
-// Interactive gizmo setup
-const gizmoGroup = new THREE.Group();
-scene.add(gizmoGroup);
-
-// Create transform gizmo arrows
-function createGizmo() {
-    gizmoGroup.clear();
-    
-    const arrowLength = 2;
-    const arrowColor = { x: 0xff0000, y: 0x00ff00, z: 0x0000ff };
-    
-    // Position arrows
-    const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), vCam.position, arrowLength, arrowColor.x, 0.4, 0.2);
-    const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), vCam.position, arrowLength, arrowColor.y, 0.4, 0.2);
-    const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), vCam.position, arrowLength, arrowColor.z, 0.4, 0.2);
-    
-    arrowX.userData = { axis: 'x', type: 'position' };
-    arrowY.userData = { axis: 'y', type: 'position' };
-    arrowZ.userData = { axis: 'z', type: 'position' };
-    
-    gizmoGroup.add(arrowX, arrowY, arrowZ);
-    gizmoGroup.visible = false;
-}
-
-createGizmo();
-
-let isDragging = false;
-let dragAxis = null;
-let dragType = null;
-let dragStart = new THREE.Vector2();
-let camStartPos = new THREE.Vector3();
-let camStartRot = new THREE.Euler();
-
-// Click on camera helper to show gizmo
-const camClickRaycaster = new THREE.Raycaster();
-window.addEventListener('click', (e) => {
-    if(e.target.closest('#ui') || e.target.closest('#previewContainer')) return;
-    
-    const mouse = new THREE.Vector2(
-        (e.clientX / window.innerWidth) * 2 - 1,
-        -(e.clientY / window.innerHeight) * 2 + 1
-    );
-    
-    camClickRaycaster.setFromCamera(mouse, viewerCam);
-    
-    // Check if clicked on gizmo arrows
-    if(gizmoGroup.visible) {
-        const gizmoIntersects = camClickRaycaster.intersectObjects(gizmoGroup.children, true);
-        if(gizmoIntersects.length > 0) {
-            const obj = gizmoIntersects[0].object;
-            let arrow = obj;
-            while(arrow && !arrow.userData.axis) arrow = arrow.parent;
-            if(arrow && arrow.userData.axis) {
-                isDragging = true;
-                dragAxis = arrow.userData.axis;
-                dragType = arrow.userData.type;
-                dragStart.set(e.clientX, e.clientY);
-                camStartPos.copy(vCam.position);
-                camStartRot.copy(vCam.rotation);
-                controls.enabled = false;
-                return;
-            }
-        }
-    }
-    
-    // Check if clicked near camera position (show/hide gizmo)
-    const camSphere = new THREE.Mesh(new THREE.SphereGeometry(0.5));
-    camSphere.position.copy(vCam.position);
-    const camIntersects = camClickRaycaster.intersectObject(camSphere);
-    if(camIntersects.length > 0 && camIntersects[0].distance < 2) {
-        gizmoGroup.visible = !gizmoGroup.visible;
-        if(!gizmoGroup.visible) controls.enabled = true;
-    } else if(!isDragging) {
-        gizmoGroup.visible = false;
-        controls.enabled = true;
-    }
-});
-
-window.addEventListener('mousemove', (e) => {
-    if(!isDragging) return;
-    
-    const delta = new THREE.Vector2(
-        e.clientX - dragStart.x,
-        e.clientY - dragStart.y
-    );
-    
-    if(dragType === 'position') {
-        const scale = 0.01;
-        if(dragAxis === 'x') vCam.position.x = camStartPos.x + delta.x * scale;
-        if(dragAxis === 'y') vCam.position.y = camStartPos.y - delta.y * scale;
-        if(dragAxis === 'z') vCam.position.z = camStartPos.z - delta.y * scale;
-    }
-    
-    vCam.updateMatrixWorld();
-    camHelper.update();
-    createGizmo();
-    
-    // Update input fields if panel is open
-    if(document.getElementById('camEditPanel').style.display !== 'none') {
-        document.getElementById('camPosX').value = vCam.position.x.toFixed(2);
-        document.getElementById('camPosY').value = vCam.position.y.toFixed(2);
-        document.getElementById('camPosZ').value = vCam.position.z.toFixed(2);
-    }
-});
-
-window.addEventListener('mouseup', () => {
-    if(isDragging) {
-        isDragging = false;
-        controls.enabled = true;
-        if(mode === 'DEBUG') generateNewPath();
-    }
-});
-
-window.toggleCameraEdit = () => {
-    const panel = document.getElementById('camEditPanel');
-    const btn = document.getElementById('btnCamEdit');
-    const isVisible = panel.style.display !== 'none';
-    
-    panel.style.display = isVisible ? 'none' : 'block';
-    btn.classList.toggle('on', !isVisible);
-    
-    if(!isVisible) {
-        // Populate current values
-        document.getElementById('camPosX').value = vCam.position.x.toFixed(2);
-        document.getElementById('camPosY').value = vCam.position.y.toFixed(2);
-        document.getElementById('camPosZ').value = vCam.position.z.toFixed(2);
-        
-        const euler = new THREE.Euler().setFromQuaternion(vCam.quaternion, 'XYZ');
-        document.getElementById('camRotX').value = THREE.MathUtils.radToDeg(euler.x).toFixed(1);
-        document.getElementById('camRotY').value = THREE.MathUtils.radToDeg(euler.y).toFixed(1);
-        document.getElementById('camRotZ').value = THREE.MathUtils.radToDeg(euler.z).toFixed(1);
-    }
-};
-
-window.applyCameraTransform = () => {
-    const px = parseFloat(document.getElementById('camPosX').value) || 0;
-    const py = parseFloat(document.getElementById('camPosY').value) || 0;
-    const pz = parseFloat(document.getElementById('camPosZ').value) || 0;
-    
-    const rx = THREE.MathUtils.degToRad(parseFloat(document.getElementById('camRotX').value) || 0);
-    const ry = THREE.MathUtils.degToRad(parseFloat(document.getElementById('camRotY').value) || 0);
-    const rz = THREE.MathUtils.degToRad(parseFloat(document.getElementById('camRotZ').value) || 0);
-    
-    vCam.position.set(px, py, pz);
-    vCam.rotation.set(rx, ry, rz);
-    vCam.updateMatrixWorld();
-    camHelper.update();
-    createGizmo();
-    
-    // Regenerate path if in debug mode
-    if(mode === 'DEBUG') {
-        generateNewPath();
-    }
-};
-
-window.resetCamera = () => {
-    vCam.position.set(defaultCamPos.x, defaultCamPos.y, defaultCamPos.z);
-    vCam.rotation.set(0, 0, 0);
-    vCam.lookAt(0, 5, 0);
-    vCam.updateMatrixWorld();
-    camHelper.update();
-    createGizmo();
-    
-    // Update input fields
-    document.getElementById('camPosX').value = defaultCamPos.x.toFixed(2);
-    document.getElementById('camPosY').value = defaultCamPos.y.toFixed(2);
-    document.getElementById('camPosZ').value = defaultCamPos.z.toFixed(2);
-    
-    const euler = new THREE.Euler().setFromQuaternion(vCam.quaternion, 'XYZ');
-    document.getElementById('camRotX').value = THREE.MathUtils.radToDeg(euler.x).toFixed(1);
-    document.getElementById('camRotY').value = THREE.MathUtils.radToDeg(euler.y).toFixed(1);
-    document.getElementById('camRotZ').value = THREE.MathUtils.radToDeg(euler.z).toFixed(1);
-    
-    // Regenerate path if in debug mode
-    if(mode === 'DEBUG') {
-        generateNewPath();
-    }
-};
-
-/* ==========================================
-   MODE 3: FAST RENDER (Accumulation)
-   ========================================== */
-let frameCount = 0;
-
-function loopAccumulate() {
-    if(mode !== 'ACCUMULATE') return;
-
-    const batchSize = (R_W * R_H) / 4;
-    
-    for(let i=0; i<batchSize; i++) {
-        const px = Math.floor(Math.random() * R_W);
-        const py = Math.floor(Math.random() * R_H);
-        
-        const ray = getRay(px + Math.random(), py + Math.random());
-        const col = tracePath(ray, 0);
-        
-        const idx = py * R_W + px;
-        
-        accumBuffer[idx*3] += col.r;
-        accumBuffer[idx*3+1] += col.g;
-        accumBuffer[idx*3+2] += col.b;
-        countBuffer[idx]++;
-        
-        const count = countBuffer[idx];
-        const r = accumBuffer[idx*3] / count;
-        const g = accumBuffer[idx*3+1] / count;
-        const b = accumBuffer[idx*3+2] / count;
-        
-        const texIdx = idx * 4;
-        data[texIdx] = Math.pow(r, 1/2.2) * 255;
-        data[texIdx+1] = Math.pow(g, 1/2.2) * 255;
-        data[texIdx+2] = Math.pow(b, 1/2.2) * 255;
-        data[texIdx+3] = 255;
-    }
-    
-    texture.needsUpdate = true;
-    frameCount++;
-    document.getElementById('sppDisp').innerText = frameCount;
-    
-    syncPreviewCanvas();
-
-    if (PT.visible) requestAnimationFrame(loopAccumulate);
-    else accPaused = true;
-}
-let accPaused = false;
-PT.onVisible(v => { if (v && accPaused) { accPaused = false; if (mode === 'ACCUMULATE') requestAnimationFrame(loopAccumulate); } });
-
-/* ==========================================
-   UI & MODE SWITCHING
-   ========================================== */
-window.setMode = (m) => {
-    mode = m;
-    
-    document.getElementById('btnVis').classList.toggle('active', m==='VISUAL');
-    document.getElementById('btnDebug').classList.toggle('active', m==='DEBUG');
-    document.getElementById('btnAccum').classList.toggle('active', m==='ACCUMULATE');
-    
-    document.getElementById('visControls').style.display = m==='VISUAL' ? 'block' : 'none';
-    document.getElementById('debugControls').style.display = m==='DEBUG' ? 'block' : 'none';
-    document.getElementById('sppDisplay').style.display = m==='ACCUMULATE' ? 'block' : 'none';
-    
-    const modeNames = {'VISUAL': 'Visual Scan', 'DEBUG': 'Timeline Debug', 'ACCUMULATE': 'Fast Render'};
-    document.getElementById('modeDisp').innerText = modeNames[m];
-
-    debugGroup.clear();
-    gizmoGroup.visible = false;
-    updatePixelHighlight();
-
-    if(m === 'DEBUG') {
-        generateNewPath();
-    } else if(m === 'ACCUMULATE') {
-        accumBuffer.fill(0);
-        countBuffer.fill(0);
-        data.fill(0);
-        for(let i=0; i<R_W*R_H; i++) data[i*4+3]=255;
-        texture.needsUpdate = true;
-        syncPreviewCanvas();
-        frameCount = 0;
-        loopAccumulate();
-    }
-}
-
-window.addEventListener('resize', () => {
-    viewerCam.aspect = window.innerWidth / window.innerHeight;
-    viewerCam.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// Setup pixel selection and input listeners
-setupPixelSelection();
-
-setTimeout(() => {
-    const pixelXInput = document.getElementById('pixelX');
-    const pixelYInput = document.getElementById('pixelY');
-    
-    if(pixelXInput) {
-        pixelXInput.addEventListener('change', () => {
-            selectedPixelX = Math.max(0, Math.min(R_W-1, parseInt(pixelXInput.value) || 0));
-            pixelXInput.value = selectedPixelX;
-            updatePixelHighlight();
-            if(mode === 'DEBUG') generateNewPath();
-        });
-    }
-    
-    if(pixelYInput) {
-        pixelYInput.addEventListener('change', () => {
-            selectedPixelY = Math.max(0, Math.min(R_H-1, parseInt(pixelYInput.value) || 0));
-            pixelYInput.value = selectedPixelY;
-            updatePixelHighlight();
-            if(mode === 'DEBUG') generateNewPath();
-        });
-    }
-}, 100);
-
-// render only while the frame is on screen
-let rafId = 0;
-function animate() {
-    rafId = 0;
-    if (!PT.visible) return;
-    rafId = requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, viewerCam);
-}
-PT.onVisible(v => { if (v && !rafId) animate(); });
-animate();
-
+reset();
+{ const n = +new URLSearchParams(location.search).get('spp'); while (spp < n) { renderRow(); if (row % 12 === 0) { bakeQuad(mapQuad); mapQuad = (mapQuad + 1) % quads.length; } } }   // optional: ?spp=64
+do newPath(true); while (!pathL[0]);          // start on a path that reaches the light
 </script>
 </body>
 </html>

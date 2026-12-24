@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Path tracing with NEE and MIS, step by step</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Source+Code+Pro:wght@400&display=swap">
+<link rel="stylesheet" href="/vendor/katex-0.16.9/katex.min.css">
+<link rel="stylesheet" href="/interactive/pt/embed.css">
+<style>
+  body { padding: 6px 8px; }
+  #stage { position: relative; overflow: hidden; margin: 2px auto 0; container-type: inline-size; }
+  #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .t { position: absolute; white-space: nowrap; line-height: 1.35; }
+  .t .katex { font-size: 1em; line-height: 1.35; }
+  .t b { display: block; font-size: .85em; border-bottom: 1px solid var(--c4); margin-bottom: .25em; }
+  .L, .E { color: var(--accent); } .B { color: var(--accent2); } .P { color: var(--c4); } .M { color: var(--muted); }
+  .old { opacity: .45; }
+  .narrow .old { display: none; }
+  #cap { font-size: 14.5px; margin: 8px 0 4px; }
+  #cap sub { line-height: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .fwd .fade { animation: fade .5s .35s both; }
+    .fwd .grow { stroke-dasharray: 1; animation: grow .6s ease-out both; }
+  }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="seg"><button id="prev" aria-label="previous step">◀</button><button id="next" aria-label="next step">▶</button></div>
+  <input id="at" type="range" min="0" value="0" aria-label="step" style="width:150px">
+  <span class="readout" id="stepno"></span>
+</div>
+<div id="cap"></div>
+<div id="stage"></div>
+<script src="/vendor/katex-0.16.9/katex.min.js"></script>
+<script src="/interactive/pt/embed.js"></script>
+<script>
+// Side view of a 3D scene, in picture units. The lobes are the BSDF densities in this plane, scaled to their own peak:
+// cos(theta)/pi for the floor, (n+1)/(2 pi) cos^n(alpha) with n = 20 for the Phong wall.
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b, s = 1) => [a[0] + s * b[0], a[1] + s * b[1]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1], unit = a => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l]; };
+const CAM = [110, 150], X1 = [300, 370], X2 = [780, 170], LX = [395, 690], LY = 70, Y1 = [430, LY], Y2 = [640, LY], X3 = [515, LY];
+const wo2 = unit(sub(X1, X2)), mirror = [wo2[0], -wo2[1]];
+const FLOOR = w => Math.max(0, -w[1]), WALL = w => w[0] < 0 ? Math.max(0, dot(w, mirror)) ** 20 : 0;
+const wl1 = unit(sub(Y1, X1)), wi1 = unit(sub(X2, X1)), wl2 = unit(sub(Y2, X2)), wi2 = unit(sub(X3, X2));
+
+const cls = c => s => `\\htmlClass{${c}}{${s}}`, L = cls('L'), E = cls('E'), B = cls('B'), P = cls('P'), M = cls('M');
+const pl = L('p_{\\text{light}}'), pb = B('p_{\\text{bsdf}}'), si = P('\\mathtt{prev\\_si}'), pdf = P('\\mathtt{prev\\_pdf}');
+const Le = E('L_e'), fs = B('f_s'), pe = '\\mathrel{+}=';
+const plA = a => L(`p_{\\text{light}}(${a})`), pbA = a => B(`p_{\\text{bsdf}}(${a})`);
+
+const $ = id => document.getElementById(id), stage = $('stage');
+let svg = '', html = '', view;
+function arrow(a, b, col, o = {}) {
+  const u = unit(sub(b, a)), s = o.head || 15, n = [-u[1] * s * .4, u[0] * s * .4], e = add(b, u, -(o.gap || 0)), c = add(e, u, -s), dash = o.dash;
+  svg += `<g opacity="${o.op || 1}"><path d="M${a}L${add(c, u, 2)}" ${dash ? `stroke-dasharray="${dash}"` : 'pathLength="1"'} class="${o.now ? (dash ? 'fade' : 'grow') : ''}" fill="none" stroke="var(--${col})" stroke-width="${o.w || 2.2}"/>`
+    + `<path class="${o.now ? 'fade' : ''}" d="M${e}L${add(c, n)}L${add(c, n, -1)}Z" fill="var(--${col})"/></g>`;
+}
+const vec = (p, w, l, col, now) => arrow(p, add(p, w, l), col, { w: 2.8, now });
+// solid angle the light subtends at x
+const cone = (x, now) => { svg += `<path class="${now ? 'fade' : ''}" d="M${x}L${LX[0]} ${LY}L${LX[1]} ${LY}Z" fill="var(--accent)" fill-opacity=".14"/>`; };
+const line = (a, b, col, w, extra = '') => { svg += `<path d="M${a}L${b}" fill="none" stroke="var(--${col})" stroke-width="${w}" ${extra}/>`; };
+function lobe(x, f, size, w, col, now) {
+  let d = '';
+  for (let i = 0; i <= 720; i++) { const a = i / 360 * Math.PI, u = [Math.cos(a), Math.sin(a)]; d += (i ? 'L' : 'M') + add(x, u, size * f(u)).map(v => v.toFixed(1)); }
+  svg += `<path class="${now ? 'fade' : ''}" d="${d}Z" fill="var(--accent2)" fill-opacity=".18" stroke="var(--accent2)"/>`;
+  line(x, add(x, w, size * f(w)), col, 6, `pathLength="1" class="${now ? 'grow' : ''}"`);
+}
+const lobe1 = (w, col, now) => lobe(X1, FLOOR, 95, w, col, now), lobe2 = (w, col, now) => lobe(X2, WALL, 145, w, col, now);
+// typeset label; ax, ay in [0, 1] choose which point of the label sits at (x, y)
+function tex(x, y, s, ax = 0, ay = .5, c = 'fade') {
+  const k = t => katex.renderToString(t, { trust: true, strict: false, throwOnError: false });
+  const body = Array.isArray(s) ? `<b class="P">Save</b>` + s.map(t => `<div>${k(t)}</div>`).join('') : k(s);
+  html += `<div class="t" style="left:${(x - view[0]) / view[2] * 100}%;top:${(y - view[1]) / view[3] * 100}%;transform:translate(${-ax * 100}%,${-ay * 100}%)"><div class="${c}">${body}</div></div>`;
+}
+const save = (k, x, y, c) => tex(x, y, [`${si} = \\mathrm{si}_{x_${k}}`, `${pdf} = ${pbA('\\omega_i')}`], 0, 0, c);
+const save1 = c => save(1, 318, 384, c), save2 = c => save(2, 795, 185, c);
+const weight = (n, a, b) => `${n} = \\dfrac{${a}^2}{${a}^2 + ${b}^2}`;
+const direct = `L \\ ${pe}\\ \\beta\\, w_{\\text{light}}\\, \\dfrac{${fs}\\, ${Le} \\cos\\theta_l}{${pl}}`, bounce = `\\beta \\leftarrow \\beta\\, \\dfrac{${fs} \\cos\\theta_i}{${pb}}`;
+
+// cone: vertex the light's solid angle is shown from; upto, nee: path vertices and shadow rays drawn so far (they stay); prev: vertex held in prev_si; at: view origin on narrow screens
+const steps = [
+  { upto: 0, nee: 0, at: [0, 20], cap: 'Start with no radiance and full throughput, and shoot a ray from the camera.',
+    draw() { vec(CAM, unit(sub(X1, CAM)), 95, 'text', 1); tex(134, 122, `L = 0, \\quad \\beta = 1`); } },
+  { upto: 1, nee: 0, at: [0, 20], cap: 'The ray hits the diffuse floor at <i>x</i>₁. This is not a light, so there is nothing to add yet.', draw() {} },
+  { upto: 1, nee: 1, cone: X1, at: [230, 20], cap: '<b>Next event estimation.</b> Pick a point <i>y</i> on the light and connect to it with a shadow ray. The shaded region is the solid angle of the light seen from <i>x</i>₁, where these directions fall.',
+    draw() { tex(350, 215, plA('\\omega_l'), 1); } },
+  { upto: 1, nee: 1, cone: X1, at: [230, 20], cap: 'Add the direct light at <i>x</i>₁. The weight <i>w</i><sub>light</sub> is explained at the next vertex.', draw() { tex(405, 215, direct); } },
+  { upto: 1, nee: 1, at: [230, 20], cap: 'Now continue the path: the BSDF picks the next direction and the throughput is updated.',
+    draw() { lobe1(wi1, 'accent2', 1); vec(X1, wi1, 165, 'accent2', 1); tex(460, 298, B('\\omega_i')); tex(402, 350, pbA('\\omega_i')); tex(405, 215, bounce); } },
+  { upto: 1, nee: 1, prev: 1, at: [230, 50], cap: '<b>Before leaving, save this vertex.</b> If the next hit is a light, we will need to know where the ray came from and how likely its direction was.',
+    draw() { lobe1(wi1, 'c4'); vec(X1, wi1, 165, 'accent2'); tex(460, 298, B('\\omega_i'), 0, .5, ''); tex(402, 350, pbA('\\omega_i'), 0, .5, ''); save1('fade'); } },
+  { upto: 2, nee: 1, prev: 1, at: [350, 20], cap: 'The ray hits the glossy wall at <i>x</i>₂. Not a light, so the saved values are not needed this time.', draw() { save1('old'); } },
+  { upto: 2, nee: 2, prev: 1, cone: X2, at: [350, 20], cap: 'Next event estimation again. This direction lies inside the lobe of the glossy wall, so the BSDF could have picked the same path. The light sample therefore gets a MIS weight.',
+    draw() { lobe2(wl2, 'accent2', 1); tex(722, 102, plA('\\omega_l')); tex(622, 140, pbA('\\omega_l'), 1); tex(525, 190, weight('w_{\\text{light}}', pl, pb), .5); save1('old'); } },
+  { upto: 2, nee: 2, prev: 1, cone: X2, at: [350, 20], cap: 'Add the weighted direct light at <i>x</i>₂.', draw() { tex(530, 180, direct, .5); save1('old'); } },
+  { upto: 2, nee: 2, prev: 1, at: [350, 20], cap: 'The BSDF picks the next direction and the throughput is updated.',
+    draw() { lobe2(wi2, 'accent2', 1); vec(X2, wi2, 190, 'accent2', 1); tex(592, 106, B('\\omega_i'), 1); tex(622, 142, pbA('\\omega_i'), 1); tex(525, 195, bounce, .5); save1('old'); } },
+  { upto: 2, nee: 2, prev: 2, at: [530, 20], cap: '<b>Save again before leaving.</b> The values of <i>x</i>₁ are overwritten by those of <i>x</i>₂.',
+    draw() { lobe2(wi2, 'c4'); vec(X2, wi2, 190, 'accent2'); tex(592, 106, B('\\omega_i'), 1, .5, ''); tex(622, 142, pbA('\\omega_i'), 1, .5, ''); save2('fade'); } },
+  { upto: 3, nee: 2, prev: 2, at: [350, 20], cap: 'The BSDF has picked the same kind of path as NEE (dashed): from <i>x</i>₂ straight to the light. Adding both in full would count this light twice. What weight should this one get?',
+    draw() { tex(722, 102, L('\\text{NEE}')); tex(530, 185, `L \\ ${pe}\\ \\beta \\cdot \\boxed{?} \\cdot ${Le}`, .5); save2('old'); } },
+  { upto: 3, nee: 2, prev: 2, cone: X2, at: [350, 20], cap: '<b>Why <span class="P mono">prev_si</span>:</b> how likely was NEE to pick this point? NEE was done from the previous vertex, and the density depends on the distance and angle from there. From another vertex (dotted) it would be different.',
+    draw() { line(X1, X3, 'muted', 1.8, 'stroke-dasharray="2 6" class="fade"'); arrow(X2, X3, 'c4', { w: 3.4, gap: 7, now: 1 }); tex(622, 136, `x_3 - ${si}`, 1); tex(545, 188, plA(`${si},\\, x_3`), .5); tex(400, 262, M(`p_{\\text{light}}(x_1, x_3)`)); save2('old'); } },
+  { upto: 3, nee: 2, prev: 2, cone: X2, at: [350, 20], cap: '<b>Why <span class="P mono">prev_pdf</span>:</b> it is how likely the BSDF was to pick this direction when the ray left <i>x</i>₂, the thick line in the lobe.',
+    draw() { lobe2(wi2, 'c4', 1); tex(622, 140, pdf, 1); tex(722, 102, pl); tex(525, 192, weight('w_{\\text{bsdf}}', pdf, pl), .5); save2('old'); } },
+  { upto: 3, nee: 2, prev: 2, at: [350, 20], cap: 'Add the light with its weight. Two samples now estimate the direct light at <i>x</i>₂, and for any given direction their weights add up to one, so nothing is counted twice.',
+    draw() { tex(722, 102, L('w_{\\text{light}}')); tex(622, 138, 'w_{\\text{bsdf}}', 1); tex(530, 188, `L \\ ${pe}\\ \\beta\\, w_{\\text{bsdf}}\\, ${Le}`, .5); save2('old'); } },
+];
+
+let step = 0;
+function show(i) {
+  i = Math.min(steps.length - 1, Math.max(0, i));
+  const fwd = i > step, t = steps[i], narrow = innerWidth < 560, last = i ? steps[i - 1] : { upto: 0, nee: 0 };
+  step = i; svg = html = '';
+  view = narrow ? [...t.at, 480, 440] : [0, 26, 1010, 452];
+  const W = document.body.clientWidth - 16;
+  stage.style.width = W + 'px'; stage.style.height = W * view[3] / view[2] + 'px'; stage.style.fontSize = 22 * W / view[2] + 'px';
+  stage.className = (fwd ? 'fwd' : '') + (narrow ? ' narrow' : '');
+
+  line([50, 370], [780, 370], 'muted', 2.4); line([780, 371], [780, 130], 'muted', 2.4); line([LX[0], LY], [LX[1], LY], 'accent', 8);
+  svg += `<g transform="rotate(${Math.atan2(X1[1] - CAM[1], X1[0] - CAM[0]) * 180 / Math.PI} ${CAM})" fill="none" stroke="var(--text)" stroke-width="2"><rect x="72" y="137" width="26" height="26"/><path d="M98 146L110 138V162L98 154Z"/></g>`;
+  if (t.cone) cone(t.cone, last.cone !== t.cone);
+  if (t.nee > 0) arrow(X1, Y1, 'accent', { dash: '8 6', gap: 5, now: last.nee < 1 });
+  if (t.nee > 1) arrow(X2, Y2, 'accent', { dash: '8 6', gap: 5, now: last.nee < 2 });
+  const pts = [CAM, X1, X2, X3];
+  for (let k = 1; k <= t.upto; k++) arrow(pts[k - 1], pts[k], k > 1 ? 'accent2' : 'text', { gap: 7, now: k > last.upto });
+  t.draw();
+  const lab = [null, [280, 390], [795, 154], [515, 44]];
+  for (let k = 1; k <= t.upto; k++) {
+    const p = k === t.prev, col = p ? 'c4' : 'text', q = pts[k];
+    if (p) svg += `<circle cx="${q[0]}" cy="${q[1]}" r="13" fill="none" stroke="var(--c4)" stroke-width="2"/>`;
+    svg += `<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="var(--${col})"/>`;
+    tex(...lab[k], p ? P(`x_${k}`) : `x_${k}`, k === 2 ? 0 : .5, .5, k > last.upto ? 'fade' : '');
+  }
+  if (t.nee && t.upto === 1) tex(430, 46, L('y'), .5, .5, last.nee ? '' : 'fade');
+  if (i === 7 || i === 8) tex(640, 46, L('y'), .5, .5, i === 7 ? 'fade' : '');
+  tex(100, 390, M('\\text{diffuse}'), 0, .5, ''); tex(766, 345, M('\\text{glossy}'), 1, .5, ''); tex(702, 66, E('\\text{light}'), 0, .5, '');
+  stage.innerHTML = `<svg viewBox="${view.join(' ')}">${svg}</svg>${html}`;
+  $('cap').innerHTML = t.cap;
+  $('stepno').textContent = `${i + 1} / ${steps.length}`;
+  $('prev').disabled = i === 0; $('next').disabled = i === steps.length - 1; $('at').value = i;
+}
+$('at').max = steps.length - 1;
+$('at').oninput = e => show(+e.target.value);
+$('prev').onclick = () => show(step - 1); $('next').onclick = () => show(step + 1);
+document.addEventListener('keydown', e => { if (e.target.id === 'at') return; if (e.key === 'ArrowRight') show(step + 1); if (e.key === 'ArrowLeft') show(step - 1); });
+// room for the longest text, so the picture stays put; then fit the iframe to its content
+let width = 0;
+function fit() {
+  if (innerWidth === width) return;
+  width = innerWidth;
+  const cap = $('cap'); cap.style.minHeight = '';
+  let h = 0; for (const t of steps) { cap.innerHTML = t.cap; h = Math.max(h, cap.offsetHeight); }
+  cap.style.minHeight = h + 'px';
+  show(step);
+  if (window.frameElement) frameElement.style.height = Math.ceil(stage.getBoundingClientRect().bottom + 6) + 'px';
+}
+addEventListener('resize', fit); document.fonts.ready.then(() => { width = 0; fit(); });
+show(+new URLSearchParams(location.search).get('step') - 1 || 0);
+fit();
+</script>
+</body>
+</html>

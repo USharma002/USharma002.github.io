@@ -1,0 +1,27 @@
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
+\begin{document}
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\fill[fillb] (-2.1,0) arc[start angle=180, end angle=0, radius=2.1] arc[start angle=0, end angle=-180, x radius=2.1, y radius=.65];
+\draw[gry, thick] (0,0) ellipse (3.2 and 1);
+\draw[dim] (2.1,0) arc[start angle=0, end angle=180, x radius=2.1, y radius=.65];
+\draw[thick] (-2.1,0) arc[start angle=180, end angle=360, x radius=2.1, y radius=.65];
+\draw[thick] (0,0) circle (2.1);
+\draw[ax] (0,0) -- (0,2.8) node[above] {$\mathbf n$};
+\fill (0,0) circle (2pt); \node[below left] at (0,0) {$x$};
+\node[blu, right, align=left] at (2.35,1.75) {upward hemisphere $\mathcal{H}^2_+ = \Omega$\\[2pt] $\omega \cdot \mathbf n > 0$}; \draw[blu, thin] (1.45,1.52) -- (2.35,1.75);
+\node[right, align=left] at (2.35,-1.75) {downward hemisphere $\mathcal{H}^2_-$\\[2pt] $\omega \cdot \mathbf n < 0$}; \draw[thin] (1.45,-1.52) -- (2.35,-1.75);
+\node[gry, right] at (3.25,0) {tangent plane, $\omega \cdot \mathbf n = 0$};
+\end{tikzpicture}
+\end{document}

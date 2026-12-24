@@ -31,8 +31,8 @@ The plan is: establish the radiometric quantities, write the rendering equation 
 
 - **Light is additive.** Contributions from multiple sources sum, which is what lets us split the integral apart and estimate it piecewise.
 - **Light source size affects shadow softness.** A larger emitter subtends a larger solid angle, widening the penumbra.
-- **Inverse square law.** Intensity decreases with the square of the distance from the source.
-$$\text{Intensity} \propto \frac{1}{r^2}$$
+- **Inverse square law.** The energy a point receives per unit area (the irradiance $E$) falls with the square of its distance $r$ from a point light.
+$$E \propto \frac{1}{r^2}$$
 
 <iframe src="/interactive/inverse_square_law.html" title="inverse square law" width="100%" height="368" frameborder="0"></iframe>
 
@@ -50,8 +50,8 @@ Although there are many ways to write a ray tracer, all such systems simulate at
 {{< 
 figure src="/images/path_tracing/basics/camera.svg"
 id="fig-camera"
-caption="Camera/Sensor/Eye"
-width="30%" 
+caption="A camera ray through one pixel of the image plane to the first surface it hits."
+width="60%" 
 >}}
 
 - **Ray-object intersections**: We must be able to tell precisely where a given ray intersects a given geometric object. In addition, we need to determine certain properties of the object at the intersection point, such as a surface normal or its material.
@@ -63,13 +63,7 @@ caption="Ray r(t) and Ray-Triangle Intersection"
 width="80%" 
 >}}
 
-For faster ray-triangle intersection, a **bounding volume hierarchy (BVH)** is normally used. A simplified visualization of it is given below: 
-{{< 
-fullscreen-iframe 
-id="bvh" 
-src="/interactive/bvh.html" 
-height="392" 
->}}
+For faster ray-triangle intersection, a **bounding volume hierarchy (BVH)** is normally used.
 
 - **Light Sources**: Without lighting, there would be little point in rendering a scene. A ray tracer must model the distribution of light throughout the scene, including not only the locations of the lights themselves but also the way in which they distribute their energy throughout space.
 
@@ -104,15 +98,13 @@ width="80%"
 >}}
 
 
-
-
 ## Mathematical Preliminaries
 
 Before the rendering equation can say anything precise we need units for light, a way to write the transport problem, and the probability machinery to estimate it. This part supplies all three.
 
 ### Radiometry
 
-Radiometry gives the units in which light is measured. This section follows Chapter 3 of Veach's thesis [[12]](#ref-12), Chapter 4 of PBRT [[2]](#ref-2) and Chapter 3 of Delio Vicini's PhD thesis [[20]](#ref-20). It works within the geometric-optics and steady-state assumptions [listed above](#assumptions). PBRT adds two more that are used implicitly everywhere: **linearity** (the combined effect of two inputs is the sum of their individual effects) and **no fluorescence or phosphorescence** (light at one wavelength behaves independently of light at other wavelengths and times).
+Radiometry gives the units in which light is measured. This section follows Chapter 3 of Veach's thesis [[12]](#ref-12), Chapter 4 of PBRT [[2]](#ref-2) and Chapter 3 of Delio Vicini's PhD thesis [[20]](#ref-20). It works within the geometric-optics and steady-state assumptions [listed above](#assumptions). PBRT adds three more that are used implicitly everywhere: **linearity** (the combined effect of two inputs is the sum of their individual effects), **energy conservation** (scattering never produces more energy than it started with) and **no fluorescence or phosphorescence** (light at one wavelength behaves independently of light at other wavelengths and times).
 
 A photon has a wavelength $\lambda$ and can be emitted, scattered or absorbed. The pixel response of a virtual camera sensor depends on the number of incident photons and their energy, which is determined by the wavelength:
 
@@ -139,11 +131,11 @@ $$
 
 **Directions and solid angle.** A direction is a unit vector $\omega$, and the set of all directions is the unit sphere, denoted as $\mathbb{S}^2$. Let $\sigma$ be the usual surface-area measure on $\mathbb{S}^2$. The **solid angle** occupied by a set of directions $D \subset \mathbb{S}^2$ is $\sigma(D)$, measured in steradians $\mathrm{sr}$; it is the two-dimensional analogue of an ordinary angle. The whole sphere has $\sigma(\mathbb{S}^2) = 4\pi$. The integration element is written $\mathrm{d}\sigma(\omega)$, usually abbreviated to $\mathrm{d}\omega$.
 
-{{< figure src="/images/path_tracing/radiometry/solid_angle_set.svg" id="fig-solid-angle-set" caption="A set of directions $D$ is a region of the unit sphere $\mathbb{S}^2$ centred at $x$, and its solid angle $\sigma(D)$ is the area of that region." width="80%" >}}
+{{< figure src="/images/path_tracing/radiometry/solid_angle_set.svg" id="fig-solid-angle-set" caption="A set of directions $D$ is a region of the unit sphere $\mathbb{S}^2$ centred at $x$, and its solid angle $\sigma(D)$ is the area of that region." width="78%" >}}
 
 At a surface point $x$ with normal $\mathbf{n}$, the tangent plane splits the sphere into the **upward hemisphere** $\mathcal{H}^2_+ = \lbrace \omega : \omega\cdot\mathbf{n} > 0 \rbrace$ and the downward hemisphere $\mathcal{H}^2_-$. The rendering equation for an opaque surface integrates over $\mathcal{H}^2_+$, which these notes also write as $\Omega$.
 
-{{< figure src="/images/path_tracing/radiometry/hemispheres.svg" id="fig-hemispheres" caption="The tangent plane at $x$ splits $\mathbb{S}^2$ into the upward hemisphere $\mathcal{H}^2_+ = \Omega$ (shaded) and the downward hemisphere $\mathcal{H}^2_-$." width="80%" >}}
+{{< figure src="/images/path_tracing/radiometry/hemispheres.svg" id="fig-hemispheres" caption="The tangent plane at $x$ splits $\mathbb{S}^2$ into the upward hemisphere $\mathcal{H}^2_+ = \Omega$ (shaded) and the downward hemisphere $\mathcal{H}^2_-$." width="78%" >}}
 
 **Spherical coordinates.** A direction can be written as a polar angle $\theta$ measured from $\mathbf{n}$ and an azimuth $\phi$ around it, with $\cos\theta = \omega\cdot\mathbf{n}$. In these coordinates
 
@@ -229,8 +221,6 @@ $$
 \label{eq:flux-from-irradiance}
 \end{equation}
 $$
-
-The Radon–Nikodym derivative is uniquely defined up to sets of measure zero. A precise measure-theoretic derivation of all radiometric quantities is not needed here; Veach's thesis [[12]](#ref-12) covers it.
 
 **Intensity.** Radiant intensity is flux per unit solid angle,
 
@@ -464,7 +454,6 @@ caption="Objects with BSDF for Diffuse, Specular and Glossy Material"
 width="100%" 
 >}}
 
-Practical renderers provide a set of BSDF models covering these types and their combinations; {{< figref "fig-bsdf-mitsuba" >}} summarizes those of Mitsuba 3.
 
 {{< 
 figure src="/images/path_tracing/bsdf/bsdf_overview.jpg"
@@ -476,7 +465,7 @@ width="100%"
 More details on BSDFs can be found in the [Mitsuba 3 BSDF plugin documentation](https://mitsuba.readthedocs.io/en/stable/src/generated/plugins_bsdfs.html) or in [PBRT's reflection models chapter](https://www.pbr-book.org/4ed/Reflection_Models) [[2]](#ref-2).
 
 
-The viewer below shows what these functions look like. For a fixed $\omega_o$ (the arrow), it plots ${\class{term-bsdf}{f_s(\omega_i, \omega_o)}}$ as a height over all directions $\omega_i$, for several Mitsuba 3 BSDFs. The values were tabulated by calling `bsdf.eval()` in Mitsuba on a grid of directions and dividing out the cosine that Mitsuba includes.
+The viewer below shows what these functions look like. For a fixed $\omega_o$ (the arrow), it plots ${\class{term-bsdf}{f_s(\omega_i, \omega_o)}}$ as a height over all directions $\omega_i$, for several Mitsuba 3 BSDFs.
 
 Each direction $\omega_i$ is drawn at its projection onto the surface plane, so the hemisphere becomes the unit disk and the rings mark $\theta_i$ every $15°$. This choice makes area on the disk equal to [projected solid angle](#domains-and-measures), $\mathrm{d}\sigma^{\perp} = \lvert\cos\theta_i\rvert\,\mathrm{d}\sigma$. Two things follow. The volume under the surface is $\int {\class{term-bsdf}{f_s}} \lvert\cos\theta_i\rvert\, \mathrm{d}\sigma(\omega_i)$, printed below the plot, which for a reflective material is the fraction of light it reflects: 0.5 for the diffuse surface at every angle. And directions drawn with density proportional to ${\class{term-bsdf}{f_s}}\lvert\cos\theta_i\rvert$, the ideal BSDF importance sampling discussed [below](#what-are-we-actually-sampling), land on the disk with a density proportional to the height. Press *sample* to see this.
 
@@ -574,7 +563,7 @@ After expanding the rendering integral, we can easily visualize the components o
 {{< step-slider animate="false" noinvert=true >}}
 
 - image: "/images/path_tracing/rendering_equation/full.png"
-  title: "Incoming Radiance (Full Rendering Equation)"
+  title: "Outgoing Radiance (Full Rendering Equation)"
   description: |
     <div class="eq-stack">
     $$
@@ -698,7 +687,7 @@ G(x \leftrightarrow x') = V(x \leftrightarrow x')\, \frac{\lvert\cos\theta\, \co
 \end{equation}
 $$
 
-with $\theta$ and $\theta'$ the angles between the segment and the surface normals at its two ends, and the **visibility function** $V(x \leftrightarrow x')$ equal to 0 if a surface intersects the segment and 1 otherwise. $G$ is symmetric in its two arguments. (Vicini's Eq. 3.18 writes the geometry term as $G(x \leftrightarrow x')$; since the integral is over $x''$ and his angles are measured at $x'$ and $x''$, it is $G(x' \leftrightarrow x'')$.)
+with $\theta$ and $\theta'$ the angles between the segment and the surface normals at its two ends, and the **visibility function** $V(x \leftrightarrow x')$ equal to 0 if a surface intersects the segment and 1 otherwise. $G$ is symmetric in its two arguments.
 
 {{< figure src="/images/path_tracing/paths/vicini_three_point.svg" id="fig-three-point" caption="Geometry of the three-point form: light from $x''$ is scattered at $x'$ towards $x$. $\cos\theta$ and $\cos\theta'$ are the two cosines in $G(x' \leftrightarrow x'')$. (Image by Vicini [[20]](#ref-20))" width="70%" >}}
 
@@ -841,53 +830,7 @@ $$
 
 The two sides differ only in that $W_e$ and ${\class{term-light}{L_e}}$ have changed places. The left side transports light from the sources and measures it at the sensor. The right side transports importance from the sensor, with equilibrium importance $W = \mathcal{S}W_e$ satisfying $W = W_e + \mathcal{T}W$, and measures it at the light sources. Any algorithm for one works for the other, which is the formal justification for tracing paths from the camera and collecting emission where they land. With a non-symmetric BSDF (refraction, shading normals) the two transport operators differ, $\mathcal{T}_L = \mathcal{K}\mathcal{G}$ for light and $\mathcal{T}_W = \mathcal{K}^*\mathcal{G}$ for importance, and an implementation has to use the adjoint BSDF on one of the two sides.
 
-The following visualizes the individual components (similar to the one given in the rendering equation) but with appropriate operator formulation for clarity.
-
-{{< step-slider animate="false" noinvert=true >}}
-
-- image: "/images/path_tracing/rendering_equation/operator/E.jpg"
-  title: |
-    <div class="eq-stack">
-    $$
-    \begin{aligned}
-    {\class{term-light}{L_e}}
-    \end{aligned}
-    $$
-    </div>
-
-- image: "/images/path_tracing/rendering_equation/operator/TE.jpg"
-  title: |
-    <div class="eq-stack">
-    $$
-    \begin{aligned}
-    \mathcal{T} {\class{term-light}{L_e}}
-    \end{aligned}
-    $$
-    </div>
-
-- image: "/images/path_tracing/rendering_equation/operator/TTE.jpg"
-  title: |
-    <div class="eq-stack">
-    $$
-    \begin{aligned}
-    \mathcal{T}^2 {\class{term-light}{L_e}}
-    \end{aligned}
-    $$
-    </div>
-
-- image: "/images/path_tracing/rendering_equation/operator/TTTE.jpg"
-  title: |
-    <div class="eq-stack">
-    $$
-    \begin{aligned}
-    \mathcal{T}^3 {\class{term-light}{L_e}}
-    \end{aligned}
-    $$
-    </div>
-{{< /step-slider >}}
-
-
-The following visualizes the accumulation of individual components:
+The renders below add the terms one at a time:
 {{< step-slider animate="false" noinvert=true >}}
 
 - image: "/images/path_tracing/rendering_equation/operator/E.jpg"
@@ -1016,7 +959,7 @@ I_j \approx \frac{f_j(\bar{X})}{p(\bar{X})},
 \end{equation}
 $$
 
-which is unbiased provided $p$ is a density with respect to the same area-product measure $\mu$ that the integral uses. Every unbiased path-sampling algorithm (path tracing, light tracing, bidirectional path tracing) is this one estimator with a different $p$.
+which is unbiased provided $p$ is a density with respect to the same area-product measure $\mu$ that the integral uses. Path-sampling algorithms differ in the density $p$ they draw paths from, and one algorithm may use several: bidirectional path tracing "consists of a family of different importance sampling techniques for this integral" (Veach [[12]](#ref-12), Chapter 10), and combines them with [multiple importance sampling](#multiple-importance-sampling).
 
 **The density of a path.** A path is generated one vertex at a time, so by the chain rule of probability its density with respect to $\mu$ is a product of one area density per vertex, each conditioned on the vertices generated before it:
 
@@ -1111,7 +1054,7 @@ It measures the spread of the distribution around its mean. Two of its propertie
 
 #### Inverse Transform Sampling
 
-The definitions above describe a distribution; inverse transform sampling **draws** from one. Every sampling routine in a renderer (a cosine-weighted direction, a point on an area light, the choice of which technique to use) is this single mechanism applied to uniform random numbers.
+The definitions above describe a distribution; inverse transform sampling **draws** from one, by mapping uniform random numbers through the inverse of its CDF. It is not the only way to draw samples, but it is one of the most important in rendering, where it is used to sample BSDFs and light sources (PBRT [[2]](#ref-2), Section 2.3).
 
 Let $U \sim \mathrm{Unif}[0,1]$ and let $X$ be the target random variable with CDF $F_X$. Assume for now that $F_X$ is continuous and strictly increasing, so that its inverse $F_X^{-1}$ is well defined. The goal is a strictly increasing transformation
 
@@ -1165,8 +1108,6 @@ $$
 which makes $\eqref{eq:inverse-cdf}$ valid for any random variable. For a discrete distribution this reduces to walking the cumulative weights until they exceed $u$, normally done with a binary search, which is exactly how one of several light sources, or one component of a mixture, is picked.
 
 One consequence of $\eqref{eq:inverse-cdf}$ carries into the rest of these notes: a sampler is a **map from the unit hypercube to the domain of interest**. The uniform numbers are the raw material and the map is the design choice. Several dimensions are handled one at a time, as shown in the next section.
-
-<iframe src="/interactive/inverse_transform_sampling.html" title="inverse transform sampling" width="100%" height="350" frameborder="0"></iframe>
 
 #### Transforming Between Distributions
 
@@ -1473,8 +1414,6 @@ caption="The same integrand $f(x)$ with a sampling density $p(x)$ that puts its 
 width="85%" 
 >}}
 
-<iframe src="/interactive/importance_sampling.html" title="importance sampling" width="100%" height="412" frameborder="0"></iframe>
-
 ### What Are We Actually Sampling?
 
 With the theory in place, the question becomes concrete: what *is* $p(x)$ when the integral is the rendering equation? The [alternate formulations](#alternate-formulations-of-the-rendering-equation) each suggest a different answer, because each integrates over a different domain.
@@ -1495,18 +1434,13 @@ So practical samplers approximate one factor and accept a mismatch on the other.
 Using the **surface-area form** instead puts $p$ over scene points rather than directions, and using the **path-integral form** puts it over whole paths; the latter is what [Neural Importance Sampling](#primary-sample-space-path-sampling) exploits when it operates in primary sample space.
 
 
-
 ## Path Tracing
 
 The previous sections provide every piece: a formulation of the rendering equation, an unbiased estimator for it, and a criterion for choosing the sampling density. Path tracing assembles them.
 
 **Path tracing** estimates the rendering equation by following random paths of light backwards from the camera, bouncing off surfaces until they reach a light. 
 
-With Russian roulette instead of a hard depth limit, it is an unbiased estimator of the rendering equation (the `max_depth` cutoff used in the code below introduces a small bias, see [Russian roulette](#russian-roulette)):
-
-$$
-{\class{term-light}{L_o(x, \omega_o)}} = {\class{term-light}{L_e(x, \omega_o)}} + \int_{\Omega} {\class{term-bsdf}{f_s(x, \omega_i, \omega_o)}}\;{\class{term-light}{L_i(x, \omega_i)}}\; (\omega_i \cdot n)\; d\omega_i
-$$
+With Russian roulette instead of a hard depth limit it is unbiased; the `max_depth` cutoff used below introduces a small bias (see [Russian roulette](#russian-roulette)).
 
 ### From the Path Integral to the Path Tracer
 
@@ -1569,7 +1503,7 @@ $$
 \end{equation}
 $$
 
-This is the line `L ← L + β * Lₑ` followed by `β ← β * (fₛ / pᵢ)` in the [loop formulation](#loop-formulation) below. Sharing vertices makes the terms correlated, which does not bias the estimator. It also shows precisely where importance sampling enters: the variance of each factor of $\beta$ is zero when $p_\sigma \propto f_s \lvert\cos\theta\rvert$, and the variance of the whole estimate is zero only if $p_\sigma$ is also proportional to the radiance that will be found further along the path, which is the quantity path guiding learns.
+This is the line $L \leftarrow L + \beta\, {\class{term-light}{L_e}}$ followed by the update of $\beta$ in the [loop formulation](#loop-formulation) below. Sharing vertices makes the terms correlated, which does not bias the estimator. It also shows precisely where importance sampling enters: the variance of each factor of $\beta$ is zero when $p_\sigma \propto f_s \lvert\cos\theta\rvert$, and the variance of the whole estimate is zero only if $p_\sigma$ is also proportional to the radiance that will be found further along the path, which is the quantity path guiding learns.
 
 ### Russian Roulette
 
@@ -1626,8 +1560,6 @@ $$
 
 so it is unbiased too. In a particle-transport setting it splits one particle into $k$ particles that follow independent paths, each with $1/k$ of the original weight. The splitting factor is chosen from the estimated contribution, larger where more is expected.
 
-The two techniques rest on the same idea. Given the current state $x_0 x_1 \cdots x_k$ of a random walk, any function of that state may be used to decide how many samples of the next vertex $x_{k+1}$ to take. If the path is predicted to contribute little, usually take none (roulette); if much, take several (splitting). Applied at every vertex, the result is a tree of paths, and unlike adaptive sampling this introduces no bias. Splitting also amortizes the cost of the path up to the split point over several continuations. Veach calls Russian roulette indispensable in transport calculations, since it terminates otherwise infinite random walks without bias, and splitting useful when judiciously applied; together they direct sampling effort into the most productive regions of the domain.
-
 Russian roulette reappears in the second half: PPG adopts **adjoint-based** Russian roulette, where the termination probability additionally accounts for how much light the path is expected to find.
 
 ### The Algorithm
@@ -1640,19 +1572,15 @@ Put together, one sample of a pixel is computed as follows:
 4. **Sample a direction** $\omega_i$ from the BSDF and multiply the throughput by the weight ${\class{term-bsdf}{f_s}}\lvert\cos\theta_i\rvert / p(\omega_i)$ of $\eqref{eq:pt-loop}$.
 5. **Continue the path** along $\omega_i$ from step 2, until the maximum depth is reached or Russian roulette terminates it.
 
-The pixel value is the average of many such samples. Pixels are independent of each other, so they are computed in parallel. Direct lighting by [next event estimation](#next-event-estimation-and-direct-light-sampling) is introduced after the Mitsuba integrator below, and combined with these steps through MIS in [MIS in a Path Tracer](#mis-in-a-path-tracer).
+The pixel value is the average of many such samples. Pixels are independent of each other, so they are computed in parallel. Direct lighting by [next event estimation](#next-event-estimation-and-direct-light-sampling) is introduced further down, and combined with these steps through MIS in [MIS in a Path Tracer](#mis-in-a-path-tracer).
 
-The stepper below follows one path through a small scene with these steps, and then adds a second sample to the same pixel. Both objects are diffuse and are sampled with the cosine-weighted density $p(\omega) = \cos\theta/\pi$. With ${\class{term-bsdf}{f_r}} = \rho/\pi$ the weight of a bounce is then ${\class{term-bsdf}{f_r}}\cos\theta/p = \rho$, the albedo, so the radiance carried back is the light's ${\class{term-light}{L_e}}$ multiplied, per colour channel, by the albedo of every surface the path bounced off. The numbers on the right are those RGB values.
-
-<iframe src="/interactive/pt_steps.html" title="Path tracing step by step" width="100%" height="378" frameborder="0"></iframe>
-
-The workbench below runs the same algorithm on a full image: it traces pixels one at a time, shows the path behind any selected pixel bounce by bounce, and accumulates a render.
+The widget below runs the same algorithm on a full image, without next event estimation. The orange line is one path through the marked pixel, starting with one that reaches the light; *new path* draws another at random. Step through it with ◀ ▶: the blue lobe is the cosine-weighted density the next direction is drawn from, and the table follows the throughput $\beta$ from vertex to vertex. All surfaces are diffuse, so with ${\class{term-bsdf}{f_r}} = \rho/\pi$ and $p(\omega) = \cos\theta/\pi$ the weight of a bounce is ${\class{term-bsdf}{f_r}}\cos\theta/p = \rho$: each hit multiplies $\beta$ by the albedo of the surface, per colour channel. The table's last line is the share of the pixel's paths that found the light: every other path adds zero, which is why the image is so noisy.
 
 {{< 
 fullscreen-iframe 
 id="rt_iframe" 
 src="/interactive/ray_tracing.html" 
-height="640" 
+height="540" 
 >}}
 
 ### Samples per Pixel and Maximum Depth
@@ -1667,7 +1595,7 @@ caption="The bathroom scene at 1 to 1024 samples per pixel (max depth 10). Botto
 width="100%" 
 >}}
 
-{{< figref "fig-bathroom-depth" >}} fixes the sample count and varies the maximum depth, the number of bounces a path may make. At depth 0 only the emitter is visible. Depth 1 adds direct lighting, so everything the window does not see directly stays black, and the mirror reflects only the window itself. Each further bounce adds one more order of indirect light; the contributions shrink with depth, but the glass bulbs, which light must enter and leave through several interfaces, are still dark at depth 4.
+{{< figref "fig-bathroom-depth" >}} fixes the sample count and varies the maximum depth, the number of bounces a path may make. At depth 0 only the emitter is visible (this is $d_{\max} = 1$ in the loops below, which count vertices). Depth 1 adds direct lighting, so everything the window does not see directly stays black, and the mirror reflects only the window itself. Each further bounce adds one more order of indirect light; the contributions shrink with depth, but the glass bulbs, which light must enter and leave through several interfaces, are still dark at depth 4.
 
 {{< 
 figure src="/images/path_tracing/scenes/bathroom_depth.svg"
@@ -1681,7 +1609,7 @@ width="100%"
 
 | Symbol | Meaning |
 |--------|---------|
-| $w$ | **Weight** of one bounce: $w = f_s\,\lvert\cos\theta_i\rvert / p_i$ (in the code, $f_s$ already includes $\lvert\cos\theta_i\rvert$) |
+| $w$ | **Weight** of one bounce: $w = f_s\,\lvert\cos\theta_i\rvert / p_i$ |
 | $\beta$ | **Throughput** - product of the weights of all bounces so far, $\beta = \prod_{k=0}^{d-1} w^{(k)}$, the $\beta_n$ of $\eqref{eq:pt-loop}$ |
 | $L$ | Accumulated radiance along the path |
 | ${\class{term-light}{L_e}}$ | Emitted radiance at surface intersection |
@@ -1690,89 +1618,77 @@ width="100%"
 | $p_i$ | PDF of sampled direction |
 | $q$ | Russian roulette survival probability |
 
-**Input:** scene, ray, depth, $\text{max\_depth}$, $\text{rr\_depth}$  
+**Input:** ray, maximum depth $d_{\max}$ (`max_depth`), depth $d_{\text{rr}}$ at which Russian roulette starts (`rr_depth`)  
 **Output:** Radiance ${\class{term-light}{L_o(x, \omega_o)}}$
 
 #### Recursive Formulation
 
-```markdown
-function PATHTRACE(scene, ray, depth, β)      # β: throughput of the path so far, 1 for a camera ray
-    if depth ≥ max_depth then
-        return 0
-    end if
+<div class="paper-algorithm-wrap">
+<div class="paper-algorithm-header"><span style="white-space:nowrap">Recursive</span><span>Path tracing</span></div>
+<div class="paper-algorithm-lines">
+<div class="algo-line"><span class="algo-code" style="--in:0"><strong>function</strong> PATHTRACE$(\text{ray}, d, \beta)$:</span><span class="algo-note">▷ camera ray: $d = 0$, $\beta = 1$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>if</strong> $d \ge d_{\max}$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>return</strong> $0$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$x \leftarrow$ INTERSECT$(\text{ray}),\ \ \omega_o \leftarrow -\text{ray}.d$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>if</strong> nothing was hit:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>return</strong> $0$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$(\omega_i, p_i) \leftarrow$ SAMPLE_BSDF$(x, \omega_o)$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>if</strong> $p_i = 0$:</span><span class="algo-note">▷ sampling failed: no continuation</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>return</strong> ${\class{term-light}{L_e}}(x, \omega_o)$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$w \leftarrow {\class{term-bsdf}{f_s}}(x, \omega_i, \omega_o)\, \lvert\cos\theta_i\rvert \,/\, p_i$</span><span class="algo-note">▷ weight of this bounce</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$\beta \leftarrow \beta\, w$</span><span class="algo-note">▷ only needed for Russian roulette</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>if</strong> $d \ge d_{\text{rr}}$:</span><span class="algo-note">▷ Russian roulette, before recursing</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$q \leftarrow \min(1, \max(\beta_r, \beta_g, \beta_b))$</span><span class="algo-note">▷ survival probability</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> RAND$() \ge q$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>return</strong> ${\class{term-light}{L_e}}(x, \omega_o)$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$w \leftarrow w / q,\ \ \beta \leftarrow \beta / q$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">${\class{term-light}{L_i}} \leftarrow$ PATHTRACE$($RAY$(x, \omega_i),\ d + 1,\ \beta)$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>return</strong> ${\class{term-light}{L_e}}(x, \omega_o) + w\, {\class{term-light}{L_i}}$</span></div>
+</div>
+</div>
 
-    si ← INTERSECT(ray, scene)
-    if ¬si.valid() then
-        return 0
-    end if
-
-    ωₒ ← -ray.d
-    Lₑ ← si.emission(ωₒ)
-    (ωᵢ, fₛ, p_ωᵢ) ← BSDF-SAMPLE(si.bsdf, ωₒ) # function implicitly returns (fₛ​ × ∣cosθ∣)
-    if p_ωᵢ = 0 then                          # sampling failed: no continuation
-        return Lₑ
-    end if
-    w ← fₛ / p_ωᵢ                             # weight of this bounce
-    β ← β · w                                 # only needed for Russian roulette
-
-    if depth ≥ rr_depth then                   # decide BEFORE recursing
-        q ← min(1, max(β.r, β.g, β.b))         # survival probability
-        if RAND() ≥ q then
-            return Lₑ
-        end if
-        w ← w / q
-        β ← β / q
-    end if
-
-    next_ray ← RAY(si.p, ωᵢ)
-    Lᵢ ← PATHTRACE(scene, next_ray, depth + 1, β)
-
-    return Lₑ + w · Lᵢ
-end function
-```
 **Recursion relation:**
 $${\class{term-light}{L_o^{(d)}(x, \omega_o)}} = {\class{term-light}{L_e(x, \omega_o)}} + \frac{{\class{term-bsdf}{f_s(x, \omega_i, \omega_o)}}\, \lvert\cos\theta_i\rvert}{p(\omega_i)}\, {\class{term-light}{L_i^{(d+1)}(x, \omega_i)}}$$
 
 #### Loop Formulation
 The loop version keeps the throughput $\beta$ explicitly instead of on the call stack:
 
-```markdown
-function PATHTRACE(scene, ray):
-    depth ← 0
-    β ← 1                # throughput
-    L ← 0                # accumulated radiance
+<div class="paper-algorithm-wrap">
+<div class="paper-algorithm-header"><span style="white-space:nowrap">Loop</span><span>Path tracing</span></div>
+<div class="paper-algorithm-lines">
+<div class="algo-line"><span class="algo-code" style="--in:0"><strong>function</strong> PATHTRACE$(\text{ray})$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$L \leftarrow 0,\ \ \beta \leftarrow 1$</span><span class="algo-note">▷ radiance, throughput</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>for</strong> $d = 0, \dots, d_{\max} - 1$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$x \leftarrow$ INTERSECT$(\text{ray}),\ \ \omega_o \leftarrow -\text{ray}.d$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> nothing was hit:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>break</strong></span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$L \leftarrow L + \beta\, {\class{term-light}{L_e}}(x, \omega_o)$</span><span class="algo-note">▷ accumulate the emission</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$(\omega_i, p_i) \leftarrow$ SAMPLE_BSDF$(x, \omega_o)$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> $p_i = 0$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>break</strong></span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$\beta \leftarrow \beta\, {\class{term-bsdf}{f_s}}(x, \omega_i, \omega_o)\, \lvert\cos\theta_i\rvert \,/\, p_i$</span><span class="algo-note">▷ update the throughput</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$\text{ray} \leftarrow$ RAY$(x, \omega_i)$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> $d \ge d_{\text{rr}}$:</span><span class="algo-note">▷ Russian roulette</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$q \leftarrow \min(1, \max(\beta_r, \beta_g, \beta_b))$</span><span class="algo-note">▷ survival probability</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>if</strong> RAND$() \ge q$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:4"><strong>break</strong></span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$\beta \leftarrow \beta / q$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>return</strong> $L$</span></div>
+</div>
+</div>
 
-    while depth < max_depth
-        si ← INTERSECT(ray, scene)
-        if not si.valid():
-            break
-
-        bsdf ← si.bsdf()
-        Lₑ ← si.emission()
-        L ← L + β * Lₑ   # accumulate emitted radiance
-
-        (ωᵢ, fₛ, pᵢ) ← BSDF_SAMPLE(bsdf)   # function implicitly returns (fₛ​ × ∣cosθ∣)
-        if pᵢ == 0:
-            break
-
-        β ← β * (fₛ / pᵢ)   # update throughput
-        ray ← RAY(si.p, ωᵢ)
-
-        # Russian roulette termination
-        if depth ≥ rr_depth:
-            q ← min(1, max(β.r, β.g, β.b))   # survival probability
-            if RAND() ≥ q:
-                break
-            β ← β / q
-
-        depth ← depth + 1
-
-    return L
-```
 
 **Accumulation relation:**
 $${\class{term-light}{L}} = \sum_{d=0}^{\infty} \beta^{(d)} \cdot {\class{term-light}{L_e^{(d)}}}$$
-where $\beta^{(d)} = \prod_{k=0}^{d-1} \frac{\class{term-bsdf}{f_s^{(k)}}}{p_i^{(k)}}$ (with $f_s$ understood to include $\lvert\cos\theta_i\rvert$, as in the code)
+where $\beta^{(d)} = \prod_{k=0}^{d-1} \frac{{\class{term-bsdf}{f_s^{(k)}}}\, \lvert\cos\theta_i^{(k)}\rvert}{p_i^{(k)}}$
 
 **Equivalence.** Both formulations compute the same estimate $\eqref{eq:pt-loop}$. The recursive one mirrors the rendering equation: each call returns the estimate $\hat L_o$ at its vertex, and the sum is assembled as the calls return. The loop carries the throughput forward and adds each emission as soon as it is found, which needs no call stack and suits GPUs.
 
@@ -1790,115 +1706,160 @@ The guiding methods in the second half learn from the incident radiance observed
 
 The loop never computes the incident radiance at intermediate vertices; it only accumulates the final $L$ by carrying the throughput forward. To obtain per-vertex training data from it, each vertex's throughput and emitted radiance are stored, and a reverse accumulation after the path ends (linear in the path length) recovers the incident radiance at every vertex.
 
-### Path Tracing Integrator in Mitsuba
-
-Mitsuba 3 is a research-oriented retargetable rendering system, written in portable C++17 on top of the Dr.Jit Just-In-Time compiler.
-
-Its Python bindings are enough to write a complete path tracer from Mitsuba's components. The scene objects are the ones listed in [Scene Components](#scene-components).
-
-The sensor generates the camera rays:
-
-```python
-class PinholeSensor(mi.Sensor):
-    def __init__(self, props):
-        super().__init__(props)
-        self.m_fov = props.get('fov', 45.0)
-        self.m_film = props.get('film')
-        self.m_sampler = props.get('sampler')
-        self.m_to_world = props.get('to_world', mi.ScalarTransform4f())
-    
-    def sample_ray(self, time, sample1, sample2, sample3, active=True):
-        # sample1: 1D wavelength sample, sample2: 2D film position in [0,1]^2,
-        # sample3: 2D aperture sample (unused by a pinhole)
-        film_size = self.film().size()
-        aspect = film_size[0] / film_size[1]
-        
-        # Normalized device coordinates (Mitsuba's film y axis points down, so flip y)
-        ndc = mi.Vector2f(2.0 * sample2.x - 1.0, 1.0 - 2.0 * sample2.y)
-        
-        # Camera space direction: looks down -z with a vertical fov (OpenGL style).
-        # Mitsuba's own `perspective` sensor looks down +z and defaults to fov_axis="x",
-        # so this sensor is not a drop-in replacement in an existing XML scene.
-        tan_fov = dr.tan(dr.deg2rad(self.m_fov) * 0.5)
-        direction = mi.Vector3f(ndc.x * aspect * tan_fov, ndc.y * tan_fov, -1.0)
-        
-        # Transform to world space (vectorized transform for JIT variants)
-        ray = mi.Transform4f(self.m_to_world) @ mi.Ray3f(o=mi.Point3f(0.0), d=dr.normalize(direction), time=time)
-        return ray, mi.Color3f(1.0)
-    
-    def film(self): return self.m_film
-    def sampler(self): return self.m_sampler
-
-mi.register_sensor("pinhole", lambda props: PinholeSensor(props))
-
-
-```
-
-Those rays are given to the integrator, which traces them through the scene. It is the [loop formulation](#loop-formulation) line for line, with `β` the throughput. The code is for Mitsuba 3.6 (Dr.Jit 1.0), where `@dr.syntax` turns the `while` loop into a loop over all rays at once; on the Cornell box it gives the same image, up to noise, as Mitsuba's own `path` integrator.
-
-```python
-class Simple(mi.SamplingIntegrator):
-    def __init__(self, props=mi.Properties()):
-        super().__init__(props)
-        self.max_depth = props.get("max_depth")  # Max Depth for Tracing
-        self.rr_depth = props.get("rr_depth")    # Depth After which Russian Roulette Starts
-
-    @dr.syntax
-    def sample(self, scene: mi.Scene, sampler: mi.Sampler, ray_: mi.RayDifferential3f, medium: mi.Medium = None, active: bool = True):
-        bsdf_ctx = mi.BSDFContext()  # get the bsdf context
-
-        ray = mi.Ray3f(ray_)         # Copy the Rays given by the Sensor
-        depth = mi.UInt32(0)         # Initialize depth to 0
-        β = mi.Spectrum(1.)          # Initialize throughput to 1
-        L = mi.Spectrum(0.)          # Initialize Radiance to 0
-        active = mi.Bool(active)
-
-        while active:
-            #  Intersect Ray with the Primitive in the Scene
-            si: mi.SurfaceInteraction3f = scene.ray_intersect(
-                ray, ray_flags=mi.RayFlags.All, coherent=(depth == 0))
-
-            # Emission: L ← L + β * Lₑ (zero unless the hit is an emitter;
-            # for a ray that missed, si.emitter() is the environment emitter, if any)
-            L += β * si.emitter(scene).eval(si)
-
-            # BSDF Sampling: returns the direction and the weight fₛ |cos θ| / p
-            active_next = (depth + 1 < self.max_depth) & si.is_valid()
-            bsdf: mi.BSDF = si.bsdf(ray)
-            bsdf_sample, bsdf_weight = bsdf.sample(
-                bsdf_ctx, si, sampler.next_1d(), sampler.next_2d(), active_next)
-
-            # Update loop variables: β ← β * (fₛ / pᵢ)
-            ray = si.spawn_ray(si.to_world(bsdf_sample.wo))
-            β *= bsdf_weight
-            active_next &= dr.max(β) != 0
-
-            # Russian roulette: survival probability, capped below 1 (as in Mitsuba's own path.py)
-            rr_prob = dr.minimum(dr.max(β), 0.95)
-            rr_active = depth >= self.rr_depth
-            β[rr_active] *= dr.rcp(rr_prob)
-            active_next &= ~rr_active | (sampler.next_1d() < rr_prob)
-
-            active = active_next
-            depth += 1
-        return (L, depth != 0, [])
-
-mi.register_integrator("integrator", lambda props: Simple(props))
-```
-
-
 ### Next Event Estimation and Direct Light Sampling
 
-The path tracer above samples every direction from the BSDF. The estimator $\eqref{eq:pt-estimator}$ only collects light when a random walk happens to land on an emitter, which is hopeless for a small light. **Next event estimation** (NEE) samples the last vertex differently: instead of a direction at $y_{n-1}$, pick a point $y_n$ directly on a light with area density $p_A(y_n)$, and connect it to $y_{n-1}$ with a shadow ray. Nothing cancels on this last edge, so the geometry term stays:
+The path tracer above samples every direction from the BSDF, so $\eqref{eq:pt-estimator}$ only collects light when a ray happens to land on an emitter, which is hopeless for a small light. But we know where the lights are. The directions at a vertex split into those that reach a light source, which bring **direct** light, and all the others, which bring **indirect** light ({{< figref "fig-nee-split" >}}). **Next event estimation** (NEE) samples the two separately at every vertex: a point on a light for the direct part, and the BSDF, whose ray also continues the path, for the indirect part. This way of presenting it, and the double counting below, follow the [TU Wien lecture on next event estimation](https://www.cg.tuwien.ac.at/sites/default/files/course/4854/attachments/12_3_next%20event%20estimation_notes.pdf).
+
+{{< figure src="/images/path_tracing/sampling/nee_split.svg" id="fig-nee-split" caption="The directions at $y_i$. Those that reach the light (orange) bring direct light and are sampled by picking a point on it. All the others (blue) bring indirect light, and the BSDF ray that samples them is also the next segment of the path. (After the TU Wien lecture)" width="75%" >}}
+
+For the path $\bar{y}_n$, only the last vertex is sampled differently: a point $y_n$ is picked on a light with area density $p_A(y_n)$ and connected to $y_{n-1}$ with a shadow ray. Nothing cancels on this last edge, so the geometry term stays:
 
 $$
 \begin{equation}
-P(\bar{y}_n) \approx \frac{{\class{term-light}{L_e(y_n \to y_{n-1})}}\; {\class{term-bsdf}{f_s(y_n \to y_{n-1} \to y_{n-2})}}\; G(y_n \leftrightarrow y_{n-1})}{p_A(y_n)}\; \beta_{n-1},
+P(\bar{y}_n) \approx P_{\text{nee}} = \frac{{\class{term-light}{L_e(y_n \to y_{n-1})}}\; {\class{term-bsdf}{f_s(y_n \to y_{n-1} \to y_{n-2})}}\; G(y_n \leftrightarrow y_{n-1})}{p_A(y_n)}\; \beta_{n-1},
 \label{eq:nee}
 \end{equation}
 $$
 
-where $G$ includes the visibility, evaluated by the shadow ray. This is the same integral $P(\bar{y}_n)$ estimated by a second technique. A path tracer that uses both must not add both at full weight: each is an unbiased estimate of $P(\bar{y}_n)$ on its own, so their sum has expected value $2P(\bar{y}_n)$, and direct light would be counted twice. Either the emission found by BSDF sampling is dropped whenever NEE was used at the previous vertex, or the two are combined with [multiple importance sampling](#mis-in-a-path-tracer), which is what PBRT's path integrator does.
+where $G$ includes the visibility, evaluated by the shadow ray.
+
+**Counting the same light twice.** The BSDF ray was meant for indirect light, but nothing stops it from landing on a light. It has then found direct light, which NEE at the previous vertex has already estimated ({{< figref "fig-nee-twice" >}}). Each technique alone is an unbiased estimate of $P(\bar{y}_n)$, so adding both gives $2P(\bar{y}_n)$ and the image is too bright.
+
+{{< figure src="/images/path_tracing/sampling/nee_twice.svg" id="fig-nee-twice" caption="Direct light at $y_2$ is estimated twice: NEE at $y_2$ picks a point on the light (dashed), and the BSDF ray from $y_2$ lands on the same light. Every vertex does its own NEE, so $y_1$ has a shadow ray too, but that one belongs to the shorter path that ends after $y_1$." width="90%" >}}
+
+The fix is to weight the two estimates of the same path so that the weights sum to one:
+
+$$
+\begin{equation}
+P(\bar{y}_n) \approx w_{\text{nee}}\, P_{\text{nee}} + w_{\text{bsdf}}\, P_{\text{bsdf}}, \qquad w_{\text{nee}} + w_{\text{bsdf}} = 1 .
+\label{eq:nee-weights}
+\end{equation}
+$$
+
+| Weights $w_{\text{nee}},\, w_{\text{bsdf}}$ | What it means |
+|---|---|
+| $\tfrac12,\ \tfrac12$ | Average the two. Correct, but noisy as soon as either technique is (Veach, Section 9.2.1). |
+| $1,\ 0$ | Direct light only from NEE; emission is ignored when a BSDF ray hits a light. |
+| depend on the sample | [Multiple importance sampling](#mis-in-a-path-tracer): trust whichever technique was more likely to find this path. |
+
+The last choice is there because neither technique is always the better one. For a small light and a diffuse surface, sampling the light is far better; for a large light and a highly polished surface, sampling the BSDF is (Veach, Section 9.1.3; {{< figref "fig-nee-when" >}}).
+
+{{< figure src="/images/path_tracing/sampling/nee_when.svg" id="fig-nee-when" caption="When each technique works. Blue: BSDF rays. Dashed orange: NEE samples." width="95%" >}}
+
+{{< figure src="/images/path_tracing/sampling/nee_weights.webp" id="fig-nee-weights" caption="The same diffuse Cornell box at 16 samples per pixel. Left to right: BSDF sampling only; NEE and BSDF added without weights, which is too bright; weights $\tfrac12, \tfrac12$; weights $1, 0$; MIS with the balance heuristic." width="100%" >}}
+
+**What to check at an emitter.** Light found at the current vertex is direct light of the *previous* vertex, so the question is whether NEE was done there ({{< figref "fig-nee-cases" >}}):
+
+- **It was.** The path has been estimated twice, so the emission is added with weight $w_{\text{bsdf}}$.
+- **It was not.** This is the only estimate, so the emission is added in full. This happens at the first hit of the camera ray (otherwise the lights themselves would render black) and after a mirror bounce, whose single direction NEE cannot sample.
+
+{{< figure src="/images/path_tracing/sampling/nee_cases.svg" id="fig-nee-cases" caption="What to do with the emission $L_e$ when a ray hits a light depends on the vertex before it." width="100%" >}}
+
+In the other direction, a point light can never be hit by a BSDF ray, so there $w_{\text{nee}} = 1$.
+
+**In code.** This is the [loop formulation](#loop-formulation) with NEE added, written as a Mitsuba 3 integrator. The three `prev_` variables carry what the check at an emitter needs to know about the previous vertex. `mis_weight` is the power heuristic, explained in [MIS in a Path Tracer](#mis-in-a-path-tracer).
+
+```python
+def mis_weight(pdf_a, pdf_b):
+    """MIS with power heuristic."""
+    a2, b2 = dr.square(pdf_a), dr.square(pdf_b)
+    return dr.select(pdf_a > 0, a2 / (a2 + b2), 0.)
+
+
+class PathIntegrator(mi.SamplingIntegrator):
+    """Simple path tracer with MIS + NEE."""
+
+    def __init__(self, props):
+        super().__init__(props)
+        self.max_depth = props.get('max_depth', 12)
+        self.rr_depth = props.get('rr_depth', 5)
+
+    @dr.syntax
+    def sample(self, scene, sampler, ray, medium=None, active=True):
+        # Standard BSDF evaluation context for path tracing
+        bsdf_ctx = mi.BSDFContext()
+
+        # --------------------- Configure loop state ----------------------
+
+        ray = mi.Ray3f(ray)
+        depth = mi.UInt32(0)      # Depth of current vertex
+        L = mi.Spectrum(0)        # Radiance accumulator
+        β = mi.Spectrum(1)        # Path throughput weight
+        η = mi.Float(1)           # Index of refraction
+        active = mi.Bool(active)  # Active SIMD lanes
+
+        # Variables caching information from the previous bounce
+        prev_si = dr.zeros(mi.Interaction3f)
+        prev_bsdf_pdf = mi.Float(1)
+        prev_bsdf_delta = mi.Bool(True)  # True for the camera: no NEE before the first hit
+
+        while active:
+            # Compute a surface interaction with given ray
+            si = scene.ray_intersect(ray, ray_flags=mi.RayFlags.All, coherent=(depth == 0))
+            bsdf = si.bsdf(ray)
+
+            # ---------------------- Direct emission ----------------------
+
+            # The BSDF ray hit a light: weight it against NEE at the previous vertex
+            ds = mi.DirectionSample3f(scene, si=si, ref=prev_si)
+            em_pdf = scene.pdf_emitter_direction(prev_si, ds, ~prev_bsdf_delta)
+            mis = dr.select(prev_bsdf_delta, 1., mis_weight(prev_bsdf_pdf, em_pdf))
+            Le = β * mis * ds.emitter.eval(si)
+
+            # ---------------------- Emitter sampling ----------------------
+
+            # Should we continue tracing to reach one more vertex?
+            active_next = (depth + 1 < self.max_depth) & si.is_valid()
+
+            # Is emitter sampling even possible on the current vertex?
+            active_em = active_next & mi.has_flag(bsdf.flags(), mi.BSDFFlags.Smooth)
+
+            # If so, sample a point on a light (True: trace the shadow ray)
+            ds, em_weight = scene.sample_emitter_direction(
+                si, sampler.next_2d(), True, active_em)
+            active_em &= ds.pdf != 0
+
+            # Evaluate BSDF * cos(theta)
+            wo = si.to_local(ds.d)
+            bsdf_value_em, bsdf_pdf_em = bsdf.eval_pdf(bsdf_ctx, si, wo, active_em)
+            mis_em = dr.select(ds.delta, 1., mis_weight(ds.pdf, bsdf_pdf_em))
+            Lr_dir = dr.select(active_em, β * mis_em * bsdf_value_em * em_weight, 0)
+
+            # ----------------------- BSDF sampling -----------------------
+
+            bsdf_sample, bsdf_weight = bsdf.sample(
+                bsdf_ctx, si, sampler.next_1d(), sampler.next_2d(), active_next)
+
+            # ---- Update loop variables based on current interaction -----
+
+            L += Le + Lr_dir
+            ray = si.spawn_ray(si.to_world(bsdf_sample.wo))
+            η *= bsdf_sample.eta
+            β *= bsdf_weight
+
+            # Information about the current vertex needed by the next iteration
+            prev_si = mi.Interaction3f(si)
+            prev_bsdf_pdf = bsdf_sample.pdf
+            prev_bsdf_delta = mi.has_flag(bsdf_sample.sampled_type, mi.BSDFFlags.Delta)
+
+            # -------------------- Stopping criterion ---------------------
+
+            # Don't run another iteration if the throughput has reached zero
+            β_max = dr.max(β)
+            active_next &= β_max != 0
+
+            # Russian roulette survival probability (η² cancels the radiance
+            # scaling from refraction)
+            rr_prob = dr.minimum(β_max * η**2, .95)
+            rr_active = depth >= self.rr_depth
+            β[rr_active] *= dr.rcp(rr_prob)
+            active_next &= ~rr_active | (sampler.next_1d() < rr_prob)
+
+            depth[si.is_valid()] += 1
+            active = active_next
+
+        return (L, depth != 0, [])
+```
 
 {{< figure src="/images/path_tracing/algorithm/vicini_path_tracing.svg" id="fig-vicini-path-tracing" caption="Path tracing with next event estimation. Starting from the camera at $x_0$, the path is built by alternately sampling a direction $\omega_i$ and intersecting the ray with the scene. At each vertex $x_i$, next event estimation samples a point $x_i^e$ on the light source and traces a shadow ray to it to check for occlusion; the shadow ray from $x_1$ is blocked by the wall. (Image by Vicini [[20]](#ref-20))" width="90%" >}}
 
@@ -1919,30 +1880,6 @@ The choice depends on the scene. Below, one shading point is lit by a small brig
 <iframe src="/interactive/next_direction.html" title="Sampling the next direction" width="100%" height="316" frameborder="0"></iframe>
 
 The pattern to take away: uniform sampling ignores both factors and wastes most samples. Sampling the lights (next event estimation) works very well on a diffuse surface, where the BSDF is flat and the light is the only thing that varies. On a glossy surface it loses, because a light sample that falls outside the narrow lobe is multiplied by a near-zero BSDF; there sampling the BSDF wins.
-
-The densities of the two strategies are sketched in {{< figref "fig-pdf-bsdf" >}} and {{< figref "fig-pdf-nee" >}}:
-
-<div style="display:flex; justify-content:center; gap:20px;">
-
-  <div style="flex:1; text-align:center;">
-    {{< 
-    figure src="/images/path_tracing/sampling/bsdf.svg"
-    id="fig-pdf-bsdf"
-    caption="Diffuse BRDF PDF (Cosine Weighted)"
-    width="100%" 
-    >}}
-  </div>
-
-  <div style="flex:1; text-align:center;">
-    {{< 
-    figure src="/images/path_tracing/sampling/nee.svg"
-    id="fig-pdf-nee"
-    caption="Next Event Estimation PDF"
-    width="100%" 
-    >}}
-  </div>
-
-</div>
 
 Each strategy is the better one in some parts of a scene and the worse one in others, so the question is how to use several sampling strategies in one estimator.
 
@@ -2018,9 +1955,7 @@ Each scene has a strategy that fits it. For the diffuse plane it is **light samp
 
 ### Product Function Integral
 
-The sampling strategies above each match *one* factor of the integrand. That is the crux of the problem, and it is worth isolating before introducing the fix.
-
-We are frequently faced with integrals that are a product of two or more functions, $\int f_a(x) f_b(x)\, \mathrm{d}x$. It is often possible to derive sampling strategies for the individual factors, but not one that matches their product. This situation is especially common in light transport, where the integrand is the product of the <span class="term-bsdf">BSDF</span>, the <span class="term-light">incident radiance</span> and a cosine factor.
+Each strategy above matches *one* factor of the integrand, but the integrand is a product: the <span class="term-bsdf">BSDF</span>, the <span class="term-light">incident radiance</span> and a cosine. It is often possible to sample the individual factors, but not their product.
 
 To understand the challenge, assume for now the good fortune of having two sampling distributions $p_a$ and $p_b$ that match the distributions of $f_a$ and $f_b$ exactly (in practice this will not normally be the case). With Monte Carlo estimator, we have two options:
 
@@ -2031,7 +1966,7 @@ $$
 $$
 where $c$ is a constant equal to the integral of $f_a$, since $p_a(x) \propto f_a(x)$. The variance of this estimator is proportional to the variance of $f_b$, which may itself be high. Conversely, we might sample from $p_b$, though doing so gives us an estimator with variance proportional to the variance of $f_a$, which may similarly be high. In the more common case where the sampling distributions only approximately match one of the factors, the situation is usually even worse.
 
-Unfortunately, the obvious solution of taking some samples from each distribution and averaging the two estimators is not much better. Because variance is additive, once variance has crept into an estimator, we cannot eliminate it by adding it to another low-variance estimator. 
+Unfortunately, the obvious solution of taking some samples from each distribution and averaging the two estimators is not much better. Because variance is additive, once variance has crept into an estimator, we cannot eliminate it by adding it to another low-variance estimator. In the notation of $\eqref{eq:nee-weights}$, averaging is the choice of weights $\tfrac12, \tfrac12$, and keeping only one of the two estimators is $1, 0$ or $0, 1$. All of these are constants, the same for every sample.
 
 #### MIS Motivating Example
 
@@ -2273,7 +2208,7 @@ F = \frac{f(X)}{\sum_k c_k\, p_k(X)} .
 \end{equation}
 $$
 
-This is plain importance sampling from the **mixture density** $\sum_k c_k p_k$. It describes a BSDF with diffuse, glossy and specular lobes that picks one lobe at random, and it is exactly how every guiding method in the second half is combined with BSDF sampling: sample the BSDF with probability $\alpha$ and the learned distribution otherwise, and divide by $\alpha\, p_{\text{bsdf}} + (1-\alpha)\, p_{\text{guide}}$. The "Wrong MIS" image above is what happens when the same random choice is made but each sample is divided only by its own density.
+This is plain importance sampling from the **mixture density** $\sum_k c_k p_k$. It describes a BSDF with diffuse, glossy and specular lobes that picks one lobe at random, and it is how guiding methods such as PPG, NIS and NPM are combined with BSDF sampling: sample the BSDF with probability $\alpha$ and the learned distribution otherwise, and divide by $\alpha\, p_{\text{bsdf}} + (1-\alpha)\, p_{\text{guide}}$. Not every method does this: [VXPG](#real-time-path-guiding-using-bounding-voxel-sampling-2024) draws a sample from each technique and weights both with the balance heuristic. The "Wrong MIS" image above is what happens when the same random choice is made but each sample is divided only by its own density.
 
 <blockquote style="margin: 1.5rem 0; padding: 0.8rem 1.2rem; border-left: 4px solid var(--site-link-color, #1565c0); background: var(--site-blockquote-bg, #f4f6fb); border-radius: 8px;">
 <details>
@@ -2294,31 +2229,15 @@ Apart from $c_i$ in place of $n_i$, this is exactly the first term of the varian
 </details>
 </blockquote>
 
-**How many samples from each technique?** Less important than it seems. Veach shows that for a fixed total $N$, an estimator that takes an equal number of samples from each of the $n$ techniques and combines them with the balance heuristic satisfies $\mathbb{V}[\hat{F}] \le n\,\mathbb{V}[F] + \frac{n-1}{N}\mu^2$ against *any* allocation and weighting. Changing the allocation can gain at most a factor of $n$, whereas bad weights can lose an arbitrary amount. In the one-sample model the allocation is the selection probability, and learning it per shading point is what [PPG in production](#extension-3-learning-the-mis-selection-probability) and [NIS](#learned-selection-probabilities) do.
+**How many samples from each technique?** Less important than it seems. Veach shows that for a fixed total $N$, an estimator that takes an equal number of samples from each of the $n$ techniques and combines them with the balance heuristic satisfies $\mathbb{V}[\hat{F}] \le n\,\mathbb{V}[F] + \frac{n-1}{N}\mu^2$ against *any* allocation and weighting. Changing the allocation can gain at most a factor of $n$, whereas bad weights can lose an arbitrary amount. In the one-sample model the allocation is the selection probability, and it can be learned: [PPG in production](#extension-3-learning-the-mis-selection-probability) learns one value per spatial leaf, [NIS](#learned-selection-probabilities) one per shading point.
 
 **Relation to classical techniques.** MIS generalizes importance sampling to several techniques, and it generalizes stratified sampling to strata that are allowed to overlap.
-
-<iframe src="/interactive/mis.html" title="Multiple importance sampling" width="100%" height="516" frameborder="0"></iframe>
-
-
-{{< dlider
-before="/images/path_tracing/mis/box-uniform-64.png"
-after="/images/path_tracing/mis/box-mis-64.png"
-caption="Uniform Sampling vs. MIS (Cosine Weighted and Direct Light Sampling)"
-width="60%"
-beforeLabel="Uniform Sampling"
-afterLabel="MIS"
->}}
-
-<div style="text-align:center; font-size:0.9em; margin-bottom:20px; color:#666;">
-  Images by <a href="https://lisyarus.github.io">Nikita Lisitsa</a> from this <a href="https://lisyarus.github.io/blog/posts/multiple-importance-sampling.html">blog</a> <a href="#ref-17">[17]</a>
-</div>
 
 ### MIS in a Path Tracer
 
 The standard use of MIS in a path tracer is on the direct-lighting term at every vertex: the two techniques are light sampling ([next event estimation](#next-event-estimation-and-direct-light-sampling)) and BSDF sampling, one sample each. This section follows PBRT, Section 13.4.
 
-The balance and power heuristics compare densities, so both must be in the same measure: $p_b(\omega)$ is the BSDF's solid-angle density, and $p_l(\omega)$ is the light-sampling density converted to solid angle by $\eqref{eq:pdf-A-to-sigma}$ in [Next Event Estimation](#next-event-estimation-and-direct-light-sampling).
+Here $p_b(\omega)$ is the BSDF's solid-angle density, and $p_l(\omega)$ is the light-sampling density converted to solid angle by $\eqref{eq:pdf-A-to-sigma}$ in [Next Event Estimation](#next-event-estimation-and-direct-light-sampling).
 
 **The estimator.** With one light sample $\omega_l$ and one BSDF sample $\omega_b$, the direct light scattered at $x$ towards $\omega_o$ is estimated by
 
@@ -2343,122 +2262,92 @@ Each weight needs the *other* technique's density at the sampled direction. For 
 
 The second term costs nothing extra: the BSDF sample is the ray the path continues along anyway. So the emission found at the next vertex is added with weight $w_b$, which is what replaces the "drop the emission to avoid double counting" rule.
 
-**Special cases.**
+Where only one technique is possible (a light seen by the camera ray, after a mirror bounce, or a point light), its weight is 1, as in the [NEE section](#next-event-estimation-and-direct-light-sampling).
 
-- **Camera ray, and after a specular bounce.** No light sample was taken at the previous vertex (there is none before the camera ray, and a delta BSDF evaluates to zero for any light-sampled direction), so BSDF sampling is the only technique and the emission is added with weight 1.
-- **Point and directional lights.** BSDF sampling can never hit a delta light, so light sampling is the only technique and its contribution is added with weight 1.
+**The path tracer with next event estimation and MIS.** The loop below is the [loop formulation](#loop-formulation) with these additions, the same ones as in the [Mitsuba integrator](#next-event-estimation-and-direct-light-sampling) of the NEE section. `prev_pdf` carries the BSDF density of the previous bounce forward to the vertex where it is needed.
 
-**The path tracer with next event estimation and MIS.** The loop below is the [loop formulation](#loop-formulation) with these additions, organized as in PBRT's path integrator. `p_b` carries the BSDF density of the previous bounce forward to the vertex where it is needed.
+<div class="paper-algorithm-wrap">
+<div class="paper-algorithm-header"><span style="white-space:nowrap">Algorithm 1</span><span>Path tracing with NEE and MIS</span></div>
+<div class="paper-algorithm-lines">
+<div class="algo-line"><span class="algo-code" style="--in:0"><strong>function</strong> MIS_WEIGHT$(a, b)$:</span><span class="algo-note">▷ power heuristic</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>return</strong> $a^2 / (a^2 + b^2)$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:0"><strong>function</strong> DIRECT$(x, \omega_o)$:</span><span class="algo-note">▷ next event estimation</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$(y, \omega_l, {\class{term-light}{L_e}}, p_l) \leftarrow$ SAMPLE_LIGHT$(x)$</span><span class="algo-note">▷ $p_l$ in solid angle from $x$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>if</strong> $p_l = 0$ <strong>or</strong> $V(x \leftrightarrow y) = 0$:</span><span class="algo-note">▷ shadow ray</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>return</strong> $0$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>if</strong> the light is a delta light:</span><span class="algo-note">▷ a BSDF ray cannot hit it</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$w_l \leftarrow 1$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>else</strong>:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$w_l \leftarrow$ MIS_WEIGHT$(p_l,\, p_b(\omega_l))$</span><span class="algo-note">▷ $p_b(\omega_l)$: BSDF density of $\omega_l$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>return</strong> $w_l\, {\class{term-bsdf}{f_s}}(x, \omega_l, \omega_o)\, {\class{term-light}{L_e}}\, \lvert\cos\theta_l\rvert \,/\, p_l$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:0"><strong>function</strong> PATHTRACE_NEE_MIS$(\text{ray})$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$L \leftarrow 0,\ \ \beta \leftarrow 1,\ \ \eta \leftarrow 1$</span><span class="algo-note">▷ radiance, throughput, relative IOR</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:1">$\mathtt{prev\_pdf} \leftarrow 1,\ \ \mathtt{prev\_delta} \leftarrow \text{true}$</span><span class="algo-note">▷ no NEE before the camera ray</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>for</strong> $d = 0, \dots, d_{\max} - 1$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$x \leftarrow$ INTERSECT$(\text{ray}),\ \ \omega_o \leftarrow -\text{ray}.d$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> nothing was hit:</span><span class="algo-note">▷ environment light: as $L_e$ below</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>break</strong></span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> $x$ is on a light:</span><span class="algo-note">▷ emission found by the BSDF ray</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$w_b \leftarrow 1$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>if not</strong> $\mathtt{prev\_delta}$:</span><span class="algo-note">▷ NEE was done at the previous vertex</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:4">$w_b \leftarrow$ MIS_WEIGHT$(\mathtt{prev\_pdf},$ LIGHT_PDF$(\mathtt{prev\_x}, x))$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$L \leftarrow L + \beta\, w_b\, {\class{term-light}{L_e}}(x, \omega_o)$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> $d + 1 = d_{\max}$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>break</strong></span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> the BSDF at $x$ has a non-delta part:</span><span class="algo-note">▷ direct light</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$L \leftarrow L + \beta \cdot {}$DIRECT$(x, \omega_o)$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$(\omega_i, p_b, \text{delta}, \eta_i) \leftarrow$ SAMPLE_BSDF$(x, \omega_o)$</span><span class="algo-note">▷ indirect light</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> $p_b = 0$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>break</strong></span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$\beta \leftarrow \beta\, {\class{term-bsdf}{f_s}}(x, \omega_i, \omega_o)\, \lvert\cos\theta_i\rvert \,/\, p_b$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$\eta \leftarrow \eta\, \eta_i$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$\mathtt{prev\_x} \leftarrow x,\ \ \mathtt{prev\_pdf} \leftarrow p_b,\ \ \mathtt{prev\_delta} \leftarrow \text{delta}$</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:2">$\text{ray} \leftarrow$ RAY$(x, \omega_i)$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:2"><strong>if</strong> $d \ge d_{\text{rr}}$:</span><span class="algo-note">▷ Russian roulette</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$q \leftarrow \min(\max(\beta_r, \beta_g, \beta_b)\, \eta^2,\ 0.95)$</span><span class="algo-note">▷ $\eta^2$ undoes the refraction scaling</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3"><strong>if</strong> RAND$() \ge q$:</span></div>
+<div class="algo-line"><span class="algo-code" style="--in:4"><strong>break</strong></span></div>
+<div class="algo-line"><span class="algo-code" style="--in:3">$\beta \leftarrow \beta / q$</span></div>
+<div class="algo-gap"></div>
+<div class="algo-line"><span class="algo-code" style="--in:1"><strong>return</strong> $L$</span></div>
+</div>
+</div>
 
-```markdown
-function PATHTRACE_NEE_MIS(scene, ray):
-    L ← 0                  # accumulated radiance
-    β ← 1                  # throughput
-    depth ← 0
-    specular ← true        # no light sample precedes the camera ray
-    p_b ← 0                # solid-angle density of the last BSDF sample
+The steps below follow this loop along one path: a diffuse floor, a glossy wall, then the light. They show what has to be saved before leaving a vertex, and why the weight at the light needs it (`prev_si` is `prev_x` above, $p_{\text{light}}$ and $p_{\text{bsdf}}$ are $p_l$ and $p_b$). `prev_delta` and Russian roulette are left out.
 
-    loop:
-        si ← INTERSECT(ray, scene)
-        if not si.valid():
-            break                              # an environment light is handled like Lₑ below
+<iframe src="/interactive/pt_mis_steps.html" title="Path tracing with NEE and MIS, step by step" width="100%" height="500" frameborder="0"></iframe>
 
-        # 1. Emission found by BSDF sampling (the w_b term)
-        if si.is_emitter():
-            if depth = 0 or specular:
-                L ← L + β · si.Lₑ(-ray.d)
-            else:
-                p_l ← LIGHT_PDF(prev, si)      # light sampling's density for this hit, in solid angle from prev
-                L ← L + β · W(p_b, p_l) · si.Lₑ(-ray.d)
+A guided path tracer changes only the BSDF sampling: SAMPLE_BSDF draws from the mixture of the BSDF and the learned distribution, and every $p_b$, including the one in DIRECT, becomes the mixture density of $\eqref{eq:one-sample-mixture}$.
 
-        if depth ≥ max_depth:
-            break
-        depth ← depth + 1
-        ωₒ ← -ray.d
+#### Sampling the Lights
 
-        # 2. Next event estimation (the w_l term)
-        if si.bsdf has a non-delta component:   # PBRT: IsNonSpecular(bsdf.Flags())
-            (y, Lₑ, p_l) ← SAMPLE_LIGHT(si)    # p_l already converted to solid angle
-            ωₗ ← direction from si.p to y
-            if p_l > 0 and VISIBLE(si.p, y):
-                f ← si.bsdf.eval(ωₒ, ωₗ) · |cos θₗ|
-                if light is a delta light:
-                    L ← L + β · f · Lₑ / p_l
-                else:
-                    L ← L + β · W(p_l, si.bsdf.pdf(ωₒ, ωₗ)) · f · Lₑ / p_l
-
-        # 3. Continue the path by BSDF sampling
-        (ωᵢ, fₛ, p_b) ← BSDF_SAMPLE(si.bsdf, ωₒ)     # fₛ includes |cos θᵢ|
-        if p_b = 0:
-            break
-        β ← β · fₛ / p_b
-        specular ← (the sampled component is a delta)
-        prev ← si
-        ray ← RAY(si.p, ωᵢ)
-
-        # 4. Russian roulette, as before
-        if depth ≥ rr_depth:
-            q ← min(1, max(β.r, β.g, β.b))
-            if RAND() ≥ q:
-                break
-            β ← β / q
-
-    return L
-
-function W(p₁, p₂):                            # power heuristic, β = 2
-    return p₁² / (p₁² + p₂²)
-```
-
-For a BSDF that mixes delta and non-delta lobes (a coated or plastic material with a smooth specular layer), next event estimation still runs, and `si.bsdf.eval` and `si.bsdf.pdf` cover only the non-delta lobes, since a delta lobe is zero for any light-sampled direction.
-
-**What `max_depth` counts.** This loop follows PBRT, which tests `if (depth++ == maxDepth) break` after adding the emission found at a vertex and before sampling the lights [[2]](#ref-2), so `max_depth` is the number of bounces: `max_depth = 1` gives direct lighting. The [plain path tracers](#recursive-and-iterative-formulations) above follow Mitsuba, which counts path vertices from 1: "A value of 1 will only render directly visible light sources", and 2 gives direct lighting ([Mitsuba 3 integrator docs](https://mitsuba.readthedocs.io/en/stable/src/generated/plugins_integrators.html)). The same number therefore means one bounce more here than there.
-
-A guided path tracer changes one line of this: step 3 samples from the mixture of the BSDF and the learned distribution, and `p_b` becomes the mixture density of $\eqref{eq:one-sample-mixture}$, used both in the throughput and in the MIS weight against light sampling.
-
-#### Sampling the Lights: SAMPLE_LIGHT and LIGHT_PDF
-
-The path tracer above calls `SAMPLE_LIGHT` to pick a point on a light and `LIGHT_PDF` for the density light sampling would have had at a BSDF-sampled hit, both in solid angle. This is how PBRT provides them [[2]](#ref-2) (Sections 6.2, 6.5, 12.1 and 12.6).
-
-**What a light sample is.** At a receiving point, a light's `SampleLi` returns the radiance $L$ arriving from the light, the direction $\omega_i$ it arrives along, the point on the light it came from, and the density $p(\omega_i)$ of that direction, **measured with respect to solid angle at the receiving point**. Occlusion is not included; the shadow ray tests it separately. For a point or other delta light the density is defined as 1, and the sample gets no MIS weight, since BSDF sampling can never hit it.
-
-Sampling is done in two steps, choosing a light $l$ with probability $P(l)$ and then a direction towards it with density $p(\omega \mid l)$, so the density used in the estimator and in the MIS weight is the product
+SAMPLE_LIGHT makes two choices: a light $l$, with probability $P(l)$, and then a direction towards it. Its density is the product
 
 $$
-\begin{equation}
-p_l(\omega) = P(l)\, p(\omega \mid l) .
-\label{eq:ls-product}
-\end{equation}
+p_l(\omega) = P(l)\, p(\omega \mid l),
 $$
 
-When a BSDF-sampled ray happens to hit an emitter, the MIS weight needs this same density for that direction, which is why PBRT's path tracer asks the light sampler for $P(l)$ and the light for its solid-angle density at the hit.
+and LIGHT_PDF returns this same product for a point the BSDF ray has hit. The options below are the ones in PBRT [[2]](#ref-2) (Chapters 6 and 12).
 
-**Sampling a point by area.** The general method picks a point uniformly on the light's surface, with density $1/A$, and converts it to solid angle with $\eqref{eq:pdf-A-to-sigma}$, $p(\omega) = p_A\, r^2 / \lvert\cos\theta_y\rvert$. It is always correct, but it ignores the $1/r^2$ factor and the parts of the light that cannot be seen at all, both of which vary over the light.
+**Which light.**
 
-**Sampling a sphere by solid angle.** For a spherical light of radius $r$ centred at $\mathbf{p}_c$, seen from $\mathbf{p}$ at distance $d$, every visible point lies inside the cone of directions the sphere subtends ({{< figref "fig-sphere-cone" >}}),
+- **Uniform:** every light is equally likely.
+- **By power:** brighter lights are picked more often, wherever they are.
+- **Light BVH:** lights are grouped in a tree, and each group is picked by an estimate of what it contributes at $x$, from its power, distance and orientation.
 
-$$
-\begin{equation}
-\begin{aligned}
-\sin\theta_{\max} &= \frac{r}{\lVert \mathbf{p}_c - \mathbf{p} \rVert},
-\qquad
-p(\omega) = \frac{1}{2\pi\,(1 - \cos\theta_{\max})}, \\[4pt]
-\cos\theta &= (\cos\theta_{\max} - 1)\, u_0 + 1,
-\end{aligned}
-\label{eq:ls-cone}
-\end{equation}
-$$
+**Which direction.**
 
-so directions are drawn uniformly inside that cone (with $\phi$ uniform around its axis), and the corresponding point on the sphere is then computed. No sample is wasted on the far side of the sphere. If $\mathbf{p}$ is inside the sphere there is no cone, and PBRT falls back to area sampling. (For a very small cone, it replaces $1 - \cos\theta_{\max}$ by $\tfrac{1}{2}\sin^2\theta_{\max}$ to avoid losing precision.)
+- **By area:** pick a point uniformly on the light and convert its density with $\eqref{eq:pdf-A-to-sigma}$. This works for any shape, but some points may face away from $x$ and contribute nothing.
+- **By solid angle:** pick uniformly among the directions in which the light is seen from $x$, so no sample lands on its far side. For a sphere these directions form a cone ({{< figref "fig-sphere-cone" >}}) and $p(\omega \mid l) = 1 / \big(2\pi(1 - \cos\theta_{\max})\big)$. For a triangle they form a spherical triangle.
 
-{{< figure src="/images/path_tracing/sampling/sphere_cone.svg" id="fig-sphere-cone" caption="Sampling a spherical light from $\mathbf{p}$: every visible point lies inside the cone of half-angle $\theta_{\max}$, with $\sin\theta_{\max} = r/d$, and directions are drawn uniformly inside it." width="65%" >}}
-
-**Sampling a triangle by solid angle.** Area sampling a triangle leaves the $1/\lVert \mathbf{p}' - \mathbf{p}\rVert^2$ factor unaccounted for, and it can vary a lot over a large or nearby triangle. PBRT therefore samples the **spherical triangle** the light projects to on the unit sphere around $\mathbf{p}$, uniformly in solid angle. When the receiving point has a normal, it first warps the two uniform numbers with a bilinear function of the cosines towards the three vertices, which approximately accounts for the $\lvert\cos\theta\rvert$ at the receiver too. For triangles subtending a very small or very large solid angle (outside $3 \times 10^{-4}$ to $6.22$ sr), it falls back to area sampling.
-
-**Choosing among many lights.** A scene can have thousands of lights; evaluating all of them at every vertex is too expensive, so one is chosen at random and its contribution divided by its probability, $\sum_j f_j \approx f_l / P(l)$, which is unbiased as long as $P(l) > 0$ wherever $f_l \neq 0$.
-
-- **Uniform:** $P(l) = 1/n$. Simple, and ignores everything about the scene.
-- **By power:** $P(l) \propto \Phi_l$, the light's emitted power. On PBRT's *Zero Day* scene, with 8,878 lights, this lowers the MSE by a factor of 12.4 over uniform selection at 16 spp. Its weakness is that power says nothing about where a light is relative to the receiving point: a large, dim light far away, or facing away, gets as many samples as its power suggests, and seen from any one point a light can subtend at most a hemisphere.
-- **By a light BVH:** lights are clustered in a bounding volume hierarchy, and each node stores bounds on its lights' positions, their total power and a cone bounding their emission directions. At a receiving point, a node's **importance** estimates its contribution from that information: power over squared distance, reduced by how far the emitters face away and by the cosine at the receiver, and zero if the receiver lies outside every emitter's cone. Traversal picks a child with probability proportional to its importance, and $P(l)$ is the product of the choices along the way. This is PBRT's default; on *Zero Day* it lowers the MSE by a further factor of 2.37 over power sampling.
+{{< figure src="/images/path_tracing/sampling/sphere_cone.svg" id="fig-sphere-cone" caption="Sampling a spherical light from the shading point $\mathbf{p}$: every visible point lies inside the cone of half-angle $\theta_{\max}$, with $\sin\theta_{\max} = r/d$, and directions are drawn uniformly inside it." width="65%" >}}
 
 ### Combining Multiple Paths
 So far MIS has combined two ways of choosing the next direction. The [path integral formulation](#path-integral-formulation-of-light-transport) allows the same for whole paths: one path can be constructed by several techniques, each with its own density on path space, as the slides below show. The images are from the [CMU 15-468: Physically Based Rendering and Advanced Image Synthesis](https://graphics.cs.cmu.edu/courses/15-468/2024_spring) course [[18]](#ref-18).
@@ -2609,83 +2498,11 @@ width="100%"
 
 ### Limits of Local Path Sampling
 
-Path sampling has limits, and Veach makes them precise (Section 8.3). If point light sources and perfect mirrors are allowed, some kinds of transport path cannot be sampled at all, and the images computed by path sampling algorithms simply miss their contribution. His example: a point light reflects off a mirror and creates caustics on a diffuse surface. Bidirectional path tracing can render these caustics when they are seen directly, but if they are seen indirectly, through a second mirror, they are missing from the image.
+Some paths cannot be sampled this way at all (Veach, Section 8.3). His example is a point light that reflects off a mirror and makes a caustic on a diffuse surface. Bidirectional path tracing can render the caustic when it is seen directly, but if it is seen through a second mirror it is simply missing from the image.
 
-The analysis covers **local path sampling** algorithms, the [three mechanisms](#path-integral-formulation-of-light-transport) above (sample a vertex from a fixed distribution, sample a direction and cast a ray, connect two vertices). For these, problems are caused not only by mirrors and point lights but also by refraction, perfectly anisotropic surfaces, parallel light sources, pinhole lenses and orthographic projections.
+The reason is that a mirror fixes the direction. The two neighbours of a mirror vertex cannot both be chosen independently, so one of them must be found by sampling the mirror's BSDF. Somewhere along the path there must therefore be two consecutive vertices that are both non-specular ($D$), where the two halves can be connected. Veach proves that algorithms built from the [three mechanisms](#path-integral-formulation-of-light-transport) above can generate a path only if it contains such a $DD$ pair (Theorem 8.3). A point light and a pinhole camera also count as specular here, since neither can be hit by a random ray.
 
-**Heckbert's notation for general materials.** Heckbert's regular expressions $L(S|D)^*E$, as in the widget above, describe a path by its scattering events: $L$ is the vertex on the light, $E$ the eye, and each scattering vertex is $S$ or $D$. Veach defines the two letters for any material through the BSDF. A scattering event at $x_i$ is $D$ if the BSDF there is finite,
-
-$$
-{\class{term-bsdf}{f_s(x_{i-1} \to x_i \to x_{i+1})}} < \infty ,
-$$
-
-and $S$ otherwise. $S$ therefore includes not only pure specular reflection and refraction, which scatter light into a zero-dimensional set of directions, but also pure anisotropic scattering into a one-dimensional set (like idealized brushed aluminium). The letters describe the scattering *event*, not the surface, which may be a mixture of both.
-
-**Full-path regular expressions.** Heckbert's notation says nothing about the light and the sensor, yet some sampling strategies fail exactly because of them ("pure" path tracing never hits a point light). Veach adds two letters at each end. A light is written $LXY$: the first letter is $D$ for a source of finite area and $S$ for a source of zero area (a point or a line), the second is $D$ if it emits over a finite solid angle and $S$ if it emits into a set of directions of measure zero. A sensor is written $YXE$: the first letter is its directional sensitivity, the second its area.
-
-| Expression | Example (Veach, Table 8.1) |
-|---|---|
-| $LDD$ | a diffusely emitting sphere |
-| $LDS$ | sunlight through a window, with the window modelled as the light source |
-| $LSD$ | a point spotlight |
-| $LSS$ | a laser beam |
-| $DDE$ | a finite-aperture lens |
-| $SDE$ | an orthographic projection lens |
-| $DSE$ | a pinhole lens |
-| $SSE$ | an idealized spot meter, measuring radiance along a single ray |
-
-A whole path is then, for example, $LDD\,S^*\,DDE$: an area light, zero or more specular bounces, a finite-aperture lens.
-
-Formally, the emitted radiance is split into a spatial and a directional factor,
-
-$$
-\begin{equation}
-L_e^{(0)}(x) = \int_{\mathbb{S}^2} {\class{term-light}{L_e(x, \omega)}}\, \mathrm{d}\sigma^{\perp}(\omega),
-\qquad
-L_e^{(1)}(x, \omega) = \frac{{\class{term-light}{L_e(x, \omega)}}}{L_e^{(0)}(x)},
-\label{eq:veach-le-split}
-\end{equation}
-$$
-
-the radiant exitance at a point of the light and the directional distribution of its emission ($L_e^{(1)}$ integrates to one over $\mathrm{d}\sigma^{\perp}$, so it is the density of the emitted direction given the point). In $LXY$, $X = D$ if $L_e^{(0)}(x_0) < \infty$ and $Y = D$ if $L_e^{(1)}(x_0 \to x_1) < \infty$, and $S$ otherwise; the sensor letters are defined the same way from $W_e$.
-
-To give every letter the same meaning, Veach adds an imaginary vertex at each end of the path, $\Psi_L\, x_0 \cdots x_k\, \Psi_W$. All light is emitted at $\Psi_L$ and all measurements are made at $\Psi_W$; the spatial and directional parts of emission become "BSDFs" at $\Psi_L$ and at $x_0$ (for example $f_s(\Psi_L \to x \to x') = L_e^{(1)}(x \to x')$), and likewise at the sensor end. Then every $D$ means that the BSDF at that vertex is finite, so energy spreads over a two-dimensional set of adjacent vertices, and every $S$ means it spreads over a zero- or one-dimensional set.
-
-**Which paths can be sampled.** The result is that a local sampling algorithm can only generate paths containing the substring $DD$.
-
-> **Lemma (Veach 8.1).** Let $\bar{x}$ be a path generated by a local sampling algorithm with non-zero measurement contribution. If $x_i$ is a specular vertex, then one of its neighbours $x_{i-1}$ or $x_{i+1}$ was generated by sampling the BSDF at $x_i$.
->
-> <details>
-> <summary style="cursor: pointer;">Proof</summary>
->
-> Fix $x_i$ and $x_{i-1}$. The positions of $x_{i+1}$ for which $f_s(x_{i-1} \to x_i \to x_{i+1}) = \infty$ form a set of area measure zero, since they subtend zero solid angle at $x_i$; the same holds with the roles of $x_{i-1}$ and $x_{i+1}$ exchanged. So if both neighbours were generated independently of the BSDF at $x_i$, the vertex would have type $D$ with probability one. If it has type $S$, one neighbour must have come from sampling its BSDF, the only other option local sampling allows. $\blacksquare$
->
-> </details>
-
-The same argument extends to a run of specular vertices: in a subpath of the form $DS^+D$, one of the two $D$ endpoints must have been generated by sampling the BSDF of the adjacent $S$ vertex (Corollary 8.2).
-
-> **Theorem (Veach 8.3).** A path with non-zero contribution generated by a local sampling algorithm necessarily has the form
-> $$L\,(S|D)^*\,D\,D\,(S|D)^*\,E ,$$
-> that is, it contains the substring $DD$. Conversely, every path of this form can be generated by some local sampling strategy.
->
-> <details>
-> <summary style="cursor: pointer;">Proof</summary>
->
-> A path without the substring $DD$ has the form $L\,(D|\epsilon)\,S^+\,(DS^+)^*\,(D|\epsilon)\,E$. It has $n$ specular runs $S^+$ but only $n-1$ $D$ vertices between them (the letters next to $L$ and $E$ do not count, since they are the fixed imaginary vertices $\Psi_L$ and $\Psi_W$, not sampled). By the corollary, one of these $D$ vertices would have to be generated by sampling the BSDFs of *both* neighbouring specular runs, which is impossible: there are not enough $D$ vertices. Conversely, if the path has an edge $x_ix_{i+1}$ of type $DD$, generate $x_0 \cdots x_i$ starting from a light, $x_{i+1} \cdots x_k$ starting from the lens, and connect them across that edge. $\blacksquare$
->
-> </details>
-
-Specific algorithms are more restrictive. Ordinary path tracing generates every vertex from the lens except $x_0$, which is chosen directly on a light, so it can only sample paths of the form $L\,(S|D)\,D\,D\,(S|D)^+\,E$.
-
-| Expression | Cannot be sampled locally (Veach, Table 8.2) |
-|---|---|
-| $LSDSDSE$ | a point light reflected in a mirror, viewed with a pinhole lens |
-| $LDSSDSDE$ | caustics from a parallel light source, viewed with an orthographic lens |
-| $LSDSDSDSE$ | caustics from a point light, viewed indirectly through a mirror with a pinhole lens |
-
-Veach gives two reasons this matters. First, point lights and perfect mirrors are common in rendering systems even though they are idealizations that do not exist physically, and scenes that use them will be missing some lighting. Second, even without them (for instance with every path starting $LDD$), path sampling should be expected to perform badly as a scene *approaches* such a configuration: the difficult paths are no longer missing, but they are sampled with very high variance and show up as noise. The path-guiding course notes [[23]](#ref-23) point out that directional guiding lets a plain path tracer render specular-diffuse-specular transport, such as caustics seen through the refractive surface of an eye, with one crucial assumption: that the light sources have a reasonable size, so that a path started at the camera can hit them at all.
-
-**Getting around the restriction.** The simplest fix restricts the scene: allowing only area lights (so every path starts with $LDD$), only finite-aperture lenses (every path ends with $DDE$), or no perfectly specular surfaces each guarantees that path sampling is unbiased, though variance can still be high near the limiting cases. The alternative is non-local sampling. Veach splits a path into **chains** at its $D$ vertices (and at $\Psi_L$, $\Psi_W$); a **connector** is a method that, given two $D$ vertices, generates the specular chain between them. Testing visibility is the simplest connector (a chain $DD$). For a planar mirror, computing the point on the mirror that reflects one vertex to the other gives a chain $DSD$. In general, light travels between two points along specular paths of stationary optical length (Fermat paths), which can be found by solving an optimization problem. Veach considers the general case unlikely to be practical, but useful for planar mirrors, short sequences of them, or simple curved surfaces.
+Even without perfect mirrors and point lights, a scene that comes close to this case renders with very high variance. This is where path guiding helps: it lets a plain path tracer find such caustics, as long as the lights have a reasonable size, so that a path from the camera can hit them at all [[23]](#ref-23).
 
 ## Advances in Importance Sampling
 
@@ -2736,16 +2553,7 @@ height="420"
 
 #### Problem Statement
 
-The amount of radiance ${\class{term-light}{L_o(x, \vec{\omega}_o)}}$ leaving point $x$ in direction $\vec{\omega}_o$ is quantified by the rendering equation [[1]](#ref-1):
-
-$$
-\begin{equation}
-{\class{term-light}{L_o(x, \vec{\omega}_o)}} = {\class{term-light}{L_e(x, \vec{\omega}_o)}} + \int_\Omega {\class{term-light}{L(x, \vec{\omega})}}\, {\class{term-bsdf}{f_s(x, \vec{\omega}_o, \vec{\omega})}} \cos\theta \, \mathrm{d}\vec{\omega},
-\label{eq:ppg-re}
-\end{equation}
-$$
-
-where ${\class{term-light}{L_e(x, \vec{\omega}_o)}}$ is radiance emitted from $x$ in $\vec{\omega}_o$, ${\class{term-light}{L(x, \vec{\omega})}}$ is radiance incident at $x$ from $\vec{\omega}$, and ${\class{term-bsdf}{f_s}}$ is the bidirectional scattering distribution function. The reflection integral ${\class{term-light}{L_r}}$ is estimated numerically using $N$ samples with the Monte Carlo estimator
+Write ${\class{term-light}{L(x, \vec{\omega})}}$ for the radiance incident at $x$ from $\vec{\omega}$. The reflection integral ${\class{term-light}{L_r}}$ is estimated numerically using $N$ samples with the Monte Carlo estimator
 
 $$
 \begin{equation}
@@ -2792,13 +2600,6 @@ The threshold ensures that the total number of leaf nodes and the amount of samp
 
 Refining the tree based only on the number of samples performs well because the iteratively learned distributions guide paths into regions with high contributions to the image; these thus get refined more aggressively than low-contribution regions. Having a coarser radiance-function approximation in regions that receive fewer paths is tolerable, because the increase in relative noise is generally counteracted by the smaller contribution of such paths.
 
-{{< figure
-src="/images/path_tracing/ppg/octree.svg"
-id="fig-ppg-spatial-tree"
-caption="Space is adaptively partitioned by a binary tree that alternates between splitting the $x$, $y$, and $z$ dimension in half. The highlighted leaf is the spatial node whose directional quadtree is shown below. (Detail of the SD-tree figure above; image by Müller et al. [[4]](#ref-4))"
-width="60%"
->}}
-
 ##### Adaptive Directional Quadtree
 
 In addition to splitting the binary tree, all quadtrees are rebuilt after each iteration to better reflect the learned directional distribution of radiance; the new quadtrees are used for collecting estimates in the next iteration. The structure of each new quadtree is driven by the directional distribution of flux collected in the last iteration. First, either the leaf's old quadtree is copied, or the quadtree of its parent if the leaf node is new.
@@ -2825,8 +2626,6 @@ Given a path vertex $v$, a direction is sampled from $\hat{L}_{k-1}$ by first de
 The number of path samples is therefore increased geometrically in each iteration: twice as many samples are used to learn $\hat{L}_k$ as to learn $\hat{L}_{k-1}$. Learning $\hat{L}_k$ then takes approximately twice as long as learning $\hat{L}_{k-1}$, but $\hat{L}_k$ has roughly half the variance. In practice the variance reduction is typically much higher due to the positive effects of the iterated importance sampling scheme; in the worst case of iterative learning not improving convergence, only half of the samples are wasted on learning the distributions.
 
 Another property of doubling the sample count surfaces when considering the spatial subdivision scheme. Since spatial subdivision of a binary-tree leaf node halves its volume, doubling the amount of samples ensures that approximately the same number of samples reaches both new leaf nodes. Therefore, even locally, $\hat{L}_k$ generally does not become noisier than $\hat{L}_{k-1}$.
-
-**Online Rendering Preview.** Images synthesized using the path samples of the current iteration are displayed progressively. As long as path samples are not fused across iterations, the image is unbiased, since all path samples within the same iteration are mutually independent. Since each iteration starts rendering the image from scratch, naïvely displaying the latest result would lead to sudden quality degradations whenever a new iteration starts; this is avoided by switching to the image of the current iteration only once it has accumulated more samples than the previous iteration.
 
 ##### Balancing Learning and Rendering
 
@@ -2859,7 +2658,7 @@ The same approach can be used to optimally trade off training and rendering when
 
 #### Discussion
 
-**Spherical vs. Hemispherical Domain.** The directional quadtree distributions cover the entire sphere of directions, parameterized using world-space-aligned cylindrical coordinates. This has two key benefits compared to most previous work, which covers only the upper (oriented) hemisphere. First, distributions need not be discriminated according to their angular distance to the normal at the shading point; this simplifies the search to merely selecting the spatially nearest distribution, and avoids the need for rotating the distribution to prevent overblurring in the directional domain. Second, spherical distributions naturally generalize to volumetric path tracing and typically perform better on organic structures such as foliage and hair. On a hairball scene consisting of cylindrical hairs inside a glass cube, Vorba et al.'s method has to densely populate the hairball with hemispherical distributions to remain accurate, leading to significant memory and performance cost; the orientation-independent cylindrical parameterization is decoupled from geometric properties and results in almost $83\times$ lower memory consumption and significantly improved convergence rate.
+**Spherical vs. Hemispherical Domain.** The directional quadtree distributions cover the entire sphere of directions, parameterized using world-space-aligned cylindrical coordinates. This has two key benefits compared to most previous work, which covers only the upper (oriented) hemisphere. First, distributions need not be discriminated according to their angular distance to the normal at the shading point; this simplifies the search to merely selecting the spatially nearest distribution, and avoids the need for rotating the distribution to prevent overblurring in the directional domain. Second, spherical distributions naturally generalize to volumetric path tracing and typically perform better on organic structures such as foliage and hair.
 
 **Quadtree vs. Gaussian Mixture Model.** The main advantage of quadtrees over Gaussian mixture models is increased robustness. The expectation-maximization algorithm used by Vorba et al. is not guaranteed to find the global optimum, and the distribution can vary dramatically across nearby spatial locations. The quadtrees instead adapt to the energy distribution hierarchically, top-down, and adapt the resolution such that each leaf contains roughly the same amount of energy. The convergence of the rendering algorithm within one iteration is thus more stable.
 
@@ -2912,8 +2711,7 @@ I = \frac{\sum_k \bar w_k\, I_k}{\sum_k \bar w_k},
 \bar w_k = \frac{1}{\operatorname{mean}_p \widehat{\mathbb{V}}[I_k(p)]}.
 $$
 
-Whole-image weights are less optimal than per-pixel ones, but far more stable. The authors could not observe any bias, visually or numerically, and the scheme is consistent: as more samples are used, the variance estimates converge to the true variance, which does not depend on any particular sample, so the correlation (and with it the bias) vanishes. For robustness, only the **last four** iterations are combined. That still discards slightly fewer than the first 6.25% of samples, but those are the noisiest ones and could otherwise make the weights unstable.
-The gains reported in the course notes are modest but consistent: mean absolute percentage error drops from 0.1525 to 0.1299 on COUNTRY KITCHEN and from 0.0977 to 0.0824 on SWIMMING POOL.
+Whole-image weights are less optimal than per-pixel ones, but far more stable. The authors could not observe any bias, visually or numerically, and the scheme is consistent: as more samples are used, the variance estimates converge to the true variance, which does not depend on any particular sample, so the correlation (and with it the bias) vanishes. For robustness, only the **last four** iterations are combined. That still discards the earliest samples, but those are the noisiest ones and could otherwise make the weights unstable.
 
 #### Extension 2: Filtered Splatting into the SD-Tree
 
@@ -2957,10 +2755,6 @@ All three lead to non-uniform learning, and the standard remedy for that is filt
 
 Deterministic filtering can be expensive, and the costs of spatial and directional filtering *multiply*: spatial filtering visits many quadtrees instead of one, and directional filtering then visits many leaves in each of them. Making just one of the two stochastic therefore recovers most of the speed. Because spatial filtering works in three dimensions instead of two, it is the more expensive one, so the production version filters **stochastically in space and deterministically in direction**. The overhead over vanilla PPG is about 20% in a Mitsuba Cornell box and below 10% in Hyperion production scenes, where rendering itself is more expensive. The extra robustness also allows a finer spatial subdivision: the threshold drops from $12000 \cdot 2^{k/2}$ to $4000 \cdot 2^{k/2}$ path vertices per leaf.
 
-You can try the three splatting variants below. Click to splat a single sample, or splat many samples drawn from a synthetic radiance function, and compare how many leaves each scheme touches and how evenly the tree learns.
-
-{{< fullscreen-iframe id="ppg-splatting" src="/interactive/ppg_filtered_splatting.html" height="562" >}}
-
 {{< figure src="/images/path_tracing/ppg_production/ppg_filtered_splatting_cbox.svg" id="fig-ppg-filtered-cbox" noinvert="true" caption="Cornell box with a tiny light and next-event estimation disabled, a deliberately contrived case. Nearest-neighbour splatting reduces noise but leaves structured artifacts that follow the SD-tree cells; filtered splatting removes the structure and reduces noise further. (Renders from Thomas Müller's slides [[24]](#ref-24))" width="100%" >}}
 
 #### Extension 3: Learning the MIS Selection Probability
@@ -2988,39 +2782,7 @@ The gradient has an intuitive reading. Its magnitude is large when a lot of ligh
 
 To keep $\alpha$ in $[0, 1]$, it is parameterized through a logistic sigmoid of an unconstrained latent $\theta$, $\alpha = \sigma(\theta) = 1/(1 + e^{-\theta})$, and the chain rule adds a factor $\sigma'(\theta) = \alpha(1-\alpha)$. Because the sigmoid saturates (vanishing gradients), a weak L2 penalty $\lambda\theta^2$ with $\lambda = 0.005$ keeps $\theta$ near zero unless the data pushes it away. This still allows probabilities as extreme as 0.01 or 0.99.
 
-**Integration into PPG.** Each spatial leaf of the SD-tree stores its own latent $\theta$ next to its quadtree, and every time a radiance estimate is splatted into a leaf, one Adam step is taken on that leaf's $\theta$. Threads rarely collide, because the spatial resolution of the tree roughly matches the density of path vertices, so a cheap spin lock is enough; the authors observed near-linear scaling up to 48 threads. When a *discrete* (delta) BSDF component is sampled, the smooth SD-tree density is treated as zero. The whole thing is about twenty lines of pseudocode (Algorithm 3 in the course notes), sketched here in Python:
-
-```python
-import math, threading
-
-class SpatialLeaf:
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.t, self.m, self.v, self.theta = 0, 0.0, 0.0, 0.0  # Adam state + latent
-        self.beta1, self.beta2, self.eps, self.lr = 0.9, 0.999, 1e-8, 0.01
-        self.reg = 0.01                                        # = 2 * lambda, lambda = 0.005
-
-    def selection_probability(self):                           # alpha = sigmoid(theta)
-        return 1.0 / (1.0 + math.exp(-self.theta))
-
-    def adam_step(self, grad):
-        self.t += 1
-        lr_t = self.lr * math.sqrt(1 - self.beta2**self.t) / (1 - self.beta1**self.t)
-        self.m = self.beta1 * self.m + (1 - self.beta1) * grad
-        self.v = self.beta2 * self.v + (1 - self.beta2) * grad * grad
-        self.theta -= lr_t * self.m / (math.sqrt(self.v) + self.eps)
-
-    def mis_optimization_step(self, radiance_estimate, f_s_cos, bsdf_pdf, guide_pdf,
-                              sample_pdf, is_delta):
-        product = radiance_estimate * f_s_cos                  # <L_i> f_s cos(gamma)
-        learned_pdf = 0.0 if is_delta else guide_pdf
-        with self.lock:                                        # one optimizer step at a time
-            alpha = self.selection_probability()
-            combined_pdf = alpha * bsdf_pdf + (1 - alpha) * learned_pdf
-            grad_alpha = -product * (bsdf_pdf - learned_pdf) / (sample_pdf * combined_pdf)
-            grad_theta = grad_alpha * alpha * (1 - alpha)       # chain rule through sigmoid
-            self.adam_step(grad_theta + self.reg * self.theta)  # + L2 regularization
-```
+**Integration into PPG.** Each spatial leaf of the SD-tree stores its own latent $\theta$ next to its quadtree, and every time a radiance estimate is splatted into a leaf, one Adam step is taken on that leaf's $\theta$. When a *discrete* (delta) BSDF component is sampled, the smooth SD-tree density is treated as zero.
 
 <div style="display:flex; justify-content:center; gap:20px; flex-wrap:wrap;">
   <div style="flex:1; min-width:280px; text-align:center;">
@@ -3038,18 +2800,14 @@ class SpatialLeaf:
   Renders from Thomas Müller's slides <a href="#ref-24">[24]</a>
 </div>
 
-The course notes report the combined effect at 1024 spp as mean absolute percentage error for path tracing / extended PPG / extended PPG with learned $\alpha$: 1.4694 / 0.3220 / 0.1881 on a difficult GLOSSY KITCHEN, and 0.0835 / 0.0694 / 0.0574 on a BEDROOM that is easy for BSDF sampling. In the second scene, guiding with a learned $\alpha$ now beats the unguided path tracer instead of losing to it.
-
 #### Other Production Details
 
-The course notes also list several implementation details that are easy to overlook but matter a lot in practice:
+Two more choices matter in practice:
 
 *   **Next-event estimation stays on, and is not learned.** Guiding is usually worse than NEE for direct illumination, especially when NEE uses a light importance cache as in Hyperion. The SD-tree is therefore trained only on indirect illumination and on direct light from sources that NEE does not sample (for example emissive volumes). Section 7.4 of the course discusses this dilemma more generally: if direct light is included in the guiding distribution, guiding spends its limited resolution on features that NEE already handles well. A middle ground is to include direct light weighted by its MIS weight, so that guiding only focuses on directions NEE samples poorly.
 *   **Adjoint-driven Russian roulette and splitting** (Vorba and Křivánek, 2016). Throughput-based roulette works against a guided path tracer, because the throughput says nothing about how much light the path will still find. Adjoint-driven roulette compares the learned incident radiance $\tilde L_i$ at each vertex with an estimate of the pixel value, then terminates, continues, or *splits* the path accordingly. Crude estimates are sufficient. To avoid a precomputation, the pixel estimates can be a filtered version of the image being rendered, refined hierarchically as rendering progresses.
-*   **World-space cylindrical coordinates** for the directional quadtrees. World-space alignment lets one distribution serve surfaces with high-frequency normal variation, and the cylindrical map $(\cos\theta, \phi)$ is area-preserving, so quadtree cells of equal size cover equal solid angle.
-*   **Rapid adaptation to large scenes.** Production scenes are often much larger than what the camera sees. To fit the SD-tree to the camera frustum quickly, a handful of 1-spp iterations (e.g. 8) are run at the start, before guiding is used for real.
 
-**Remaining issues.** Even with all three extensions, PPG was not strictly better than unguided path tracing on simple scenes such as directly lit exteriors. The authors attribute this to the 10–20% overhead of the SD-tree and to the roughly 6.25% of samples that are still discarded. Other open problems they list are:
+**Remaining issues.** Even with all three extensions, PPG was not strictly better than unguided path tracing on simple scenes such as directly lit exteriors. The authors attribute this to the overhead of the SD-tree and to the samples that are still discarded. Other open problems they list are:
 - the subdivision scheme itself: filtering treats the symptoms, not the cause;
 - product guiding, which is hard with rich parametric BSDFs such as the Disney BSDF;
 - guiding motion blur, possibly with a 4D spatio-temporal tree;
@@ -3089,8 +2847,6 @@ Two choices are deliberate:
 Gaussian mixture models and spherical harmonics were considered and rejected, because the uniform grid is what lets a CNN operate on the representation directly.
 
 Because the grid covers the entire sphere in world space, **half of the grid corresponds to invalid directions** below the surface, which always have zero contribution, since only reflected radiance is being importance sampled.
-
-The angular resolution was chosen empirically: ground-truth sampling maps were generated at $8\times 8$, $16\times 16$, $32\times 32$, $64\times 64$ and $128 \times 128$, used during rendering at all power-of-two sample counts between 8 and 1024 spp, and scored by average MrSE (the paper's "mean relative squared error", the [relMSE](#measuring-error-and-efficiency) above) and SSIM of the final image. Convergence improves with increasing angular resolution, with only marginal gains beyond $32\times 32$, which is the resolution used in the pipeline.
 
 #### Algorithm overview
 
@@ -3148,9 +2904,7 @@ $$
 
 $\mathcal{L}_{\text{accuracy}}$ minimizes average per-pixel distance, enforcing accuracy between the range-compressed prediction $T_y$ and the reference $T_{\hat{y}}$. $\mathcal{L}_{\text{sharpness}}$ is an adversarial loss ensuring sharp output, since **blurry maps waste samples**, for example across occlusion boundaries. An $\ell_1$ loss worked best for $\mathcal{L}_{\text{accuracy}}$ and standard cross-entropy for $\mathcal{L}_{\text{sharpness}}$, with $\alpha = 4.0 \times 10^{-3}$. Setting $\alpha = 0$ recovers the reconstruction network alone, reported in the paper as "Ours (NoGAN)".
 
-**Training data.** 82 training scenes were collected for Cycles, Blender's built-in production path tracer. All were made **diffuse-only**, to eliminate the influence of the BRDF and focus the network on dense reconstruction of incident radiance without having to account for material attenuation. All scenes were rendered with direct and one-bounce indirect illumination, matching the first-bounce-only sampling. Ground-truth grids were generated at $32 \times 32$ with 64K samples, or 64 samples per bin, by looping over every bin at the first bounce and sending 64 uniformly distributed samples to get the average radiance integrated over that bin's solid angle.
-
-**Implementation.** The generator is an encoder–decoder with three scales: the encoder starts at 16 feature maps and doubles to 256 at the coarsest scale using average pooling, the decoder mirrors it from 256 back to 16 using transposed convolutions of stride 2, and the single-channel output matches the input resolution. Each scale has two convolutions with Xavier initialization. Implemented in TensorFlow, trained from scratch on both loss terms simultaneously for 820K iterations, mini-batch size 16, ADAM at learning rate $1.0 \times 10^{-4}$. With the network evaluated on an $8\times 8$ pixel stride and bilinearly interpolated in between, inference took **0.6 seconds** in total per image on the paper's Mitsuba scenes.
+**Training data.** Training scenes were collected for Cycles, Blender's built-in production path tracer. All were made **diffuse-only**, to eliminate the influence of the BRDF and focus the network on dense reconstruction of incident radiance without having to account for material attenuation. All scenes were rendered with direct and one-bounce indirect illumination, matching the first-bounce-only sampling.
 
 #### Discussion, limitations, and future work
 
@@ -3273,7 +3027,7 @@ $$
 q_i(x_i^B) = \frac{Q_{ib}}{w}
 $$
 
-where $b = \lfloor Kx_i^B \rfloor + 1$ is the (1-based) bin containing $x_i^B$ (the paper writes $\lfloor Kx_i^B \rfloor$, mixing 0- and 1-based indexing).
+where $b = \lfloor Kx_i^B \rfloor + 1$ is the (1-based) bin containing $x_i^B$.
 
 The piecewise-linear coupling transform is obtained by integration:
 
@@ -3328,9 +3082,9 @@ width="80%"
 
 #### Analysis
 
-The piecewise-polynomial coupling transforms are compared against multiply-add affine transforms on a 2D regression problem, with the domain sampled using uniform i.i.d. samples (16,384 per training step) and the distributions obtained by optimizing KL divergence.
+The piecewise-polynomial coupling transforms are compared against multiply-add affine transforms on a 2D regression problem, with the domain sampled using uniform i.i.d. samples and the distributions obtained by optimizing KL divergence.
 
-32-bin piecewise-linear and 32-bin piecewise-quadratic coupling layers achieve superior performance to affine coupling layers on these low-dimensional regression problems. The comparison is reported both as training error (KL divergence) and as the variance of estimating the average image intensity when drawing samples from each distribution. Notably, two piecewise-polynomial layers ($L = 2$) outperform sixteen affine layers ($L = 16$), so what changes is the modelling power per layer, not just depth.
+Piecewise-linear and piecewise-quadratic coupling layers achieve superior performance to affine coupling layers on these low-dimensional regression problems. The comparison is reported both as training error (KL divergence) and as the variance of estimating the average image intensity when drawing samples from each distribution. Notably, a shallow stack of piecewise-polynomial layers outperforms a much deeper stack of affine ones, so what changes is the modelling power per layer, not just depth.
 
 #### One-Blob Encoding
 
@@ -3340,9 +3094,7 @@ Unlike one-hot encoding, one-blob encoding is lossless for continuous variables 
 
 #### Network Architecture
 
-Each coupling layer has its own network $m$, a **U-shaped network of fully connected layers**. Its input is the one-blob encoding of the dimensions in partition $A$, together with any additional features such as position and normal. The network has 8 fully connected layers with ReLU activations, plus 2 layers that adapt the input and output dimensionality to and from 256, so 10 layers per coupling layer. The outermost layers have 256 neurons, and the width is halved at each nesting level. The output layer produces the parameters of the coupling transform: $Q$, or $W$ and $V$.
-
-All inputs are one-blob encoded with $k=32$ bins. For 3D positions, each coordinate is normalized by the scene bounding box, encoded independently, and concatenated into a $3 \times k$ array. Directions are parameterized using cylindrical coordinates, transformed to $[0,1]$, and similarly encoded.
+Each coupling layer has its own network $m$, a **U-shaped network of fully connected layers**. Its input is the one-blob encoding of the dimensions in partition $A$, together with any additional features such as position and normal, and its output is the parameters of the coupling transform: $Q$, or $W$ and $V$.
 
 #### Optimization for Monte Carlo Integration
 
@@ -3403,13 +3155,13 @@ I = \int_{\mathcal{P}} {\class{term-light}{L_e(\mathbf{x}_0, \mathbf{x}_1)}}\, T
 \end{equation}
 $$
 
-where the chain of positions $\mathbf{x} = \mathbf{x}_0 \cdots \mathbf{x}_k$ is a single light path with $k$ vertices, the path throughput $T(\mathbf{x})$ quantifies the ability of $\mathbf{x}$ to transport radiance, ${\class{term-light}{L_e}}$ is emitted radiance, and $W$ is the sensor response to one unit of incident radiance. This is estimated as
+where the chain of positions $\mathbf{x} = \mathbf{x}_0 \cdots \mathbf{x}_k$ is a single light path with $k+1$ vertices, the path throughput $T(\mathbf{x})$ quantifies the ability of $\mathbf{x}$ to transport radiance, ${\class{term-light}{L_e}}$ is emitted radiance, and $W$ is the sensor response to one unit of incident radiance. This is estimated as
 
 $$
 \langle I \rangle = \frac{1}{N} \sum_{j=1}^{N} \frac{{\class{term-light}{L_e(\mathbf{x}_{j0}, \mathbf{x}_{j1})}}\, T(\mathbf{x}_j)\, W(\mathbf{x}_{jk-1}, \mathbf{x}_{jk})}{q(\mathbf{x}_j)},
 $$
 
-with $q(\mathbf{x})$ the joint probability density of generating all $k$ vertices of path $\mathbf{x}$.
+with $q(\mathbf{x})$ the joint probability density of generating all $k+1$ vertices of path $\mathbf{x}$.
 
 Drawing samples from that joint distribution is difficult because the vertices are constrained to reside on surfaces. The alternative is to operate in **primary sample space** (PSS), represented by a unit hypercube $\mathcal{U}$: a path is obtained by transforming a vector of random numbers $z \in \mathcal{U}$ using a standard path-construction technique $\rho$ (e.g. camera tracing), $\mathbf{x} = \rho(z)$.
 
@@ -3417,13 +3169,7 @@ Operating in PSS has two advantages relevant here. The sampling routine is evalu
 
 #### Application to Path Guiding
 
-For path guiding in rendering, the goal is to learn directional sampling densities $q(\omega|x,\omega_o)$ proportional to the product of incident illumination and BSDF in the rendering equation:
-
-$$
-{\class{term-light}{L_o(x,\omega_o)}} = {\class{term-light}{L_e(x,\omega_o)}} + \int_{\Omega} L(x,\omega) {\class{term-bsdf}{f_s(x,\omega_o,\omega)}} |\cos\gamma| d\omega
-$$
-
-The reflected radiance estimator is:
+For path guiding in rendering, the goal is to learn directional sampling densities $q(\omega|x,\omega_o)$ proportional to the product of incident illumination and BSDF. The reflected radiance estimator is:
 
 $$
 \langle {\class{term-light}{L_r(x,\omega_o)}} \rangle = \frac{1}{N} \sum_{j=1}^{N} \frac{L(x,\omega_j) {\class{term-bsdf}{f_s(x,\omega_o,\omega_j)}} |\cos\gamma_j|}{q(\omega_j|x,\omega_o)}
@@ -3453,7 +3199,7 @@ An additional network $\hat{m}$ learns approximately optimal selection probabili
 
 Training happens online, interleaved with rendering. Samples are drawn with the current network parameters, the integrand $f(x)$ is evaluated at them, a stochastic gradient of the KL or $\chi^2$ loss is computed from those values, and Adam updates the network weights; the next samples are drawn from the updated networks.
 
-Because the density is produced by networks, extra conditioning inputs (position, direction, normal, material parameters) can be added without designing new spatial data structures. The paper's implementation trains on minibatches of 100 000 samples drawn from a buffer of the latest 2 000 000 path samples. Rendering proceeds in power-of-two iterations whose images are weighted by their inverse mean pixel variance, and the networks are never reset.
+Because the density is produced by networks, extra conditioning inputs (position, direction, normal, material parameters) can be added without designing new spatial data structures.
 
 
 {{< 
@@ -3466,17 +3212,11 @@ width="100%"
 
 #### Discussion and Future Work
 
-**Runtime cost.** A practical sampling strategy needs a low computational cost of generating samples and evaluating their PDF, relative to the cost of evaluating the integrand. In the path-guiding applications the cost is dominated by evaluating the coupling layers:
+**Runtime cost.** A practical sampling strategy needs a low computational cost of generating samples and evaluating their PDF, relative to the cost of evaluating the integrand.
 
-| Stage | Share of time |
-|---|---:|
-| One-blob encoding | ~10% |
-| Fully connected layers | ~60% |
-| Piecewise-polynomial warp | ~30% |
+In path guiding, evaluating the coupling layers dominates, which makes the overhead **prohibitive in simple scenes**. The paper is explicit that it focused on the theoretical challenge of applying neural networks to importance sampling, and that accelerating the computation is future work.
 
-This makes the overhead **prohibitive in simple scenes**. The paper is explicit that it focused on the theoretical challenge of applying neural networks to importance sampling, and that accelerating the computation is future work. Specialized hardware such as TensorCores, and computation-graph optimization such as TensorRT, are named as promising next steps.
-
-The equal-time comparisons bear this out. Against unidirectional path tracing and PPG [[4]](#ref-4), product-driven neural path guiding performs competitively with PPG and outperforms unidirectional path tracing in scenes with difficult light transport, but **the radiance-driven PPG algorithm tends to perform best because of its low computational cost**, except when incident radiance is a poor approximation of the product. That exception is the opening the later product-sampling methods aim at.
+This is why radiance-driven PPG [[4]](#ref-4) remains a strong alternative: it is cheap, and it falls behind mainly when incident radiance is a poor approximation of the product. That exception is the opening the later product-sampling methods aim at.
 
 **Optimizing for multiple integrals.** When the ground-truth density is available only in unnormalized form, the ignored factor $F$ scales all gradients uniformly and so does not affect the optimization. That argument holds for a *single* integration problem. In path sampling and path guiding the learned density is conditioned on additional dimensions, so many different integrals are being solved at once and the normalizing $F$ varies between them, which means the argument does not extend. Neglecting the normalization factors potentially influences the optimization negatively; tabulating $F$ was tried without noticeable improvement. This **stands as a limitation of applying the work to path guiding and path sampling**.
 
@@ -3565,9 +3305,9 @@ $$
 \end{equation}
 $$
 
-So the change to PPG is small: instead of splatting the radiance estimate $\hat L_i$ into the tree, splat the *squared* sample weight $g^2 / p$ (BSDF times cosine times $\hat L_i$, times the MIS weight and the relative pixel throughput, all squared, divided by the sampling density), then multiply each leaf by its size and take the square root before normalizing. There is no extra cost and no new parameter. At equal time, Rath et al. report the relMSE of PPG dropping from 0.149 to 0.084 on the Veach Door scene and from 0.076 to 0.041 on a glossy kitchen (1.8× in both).
+So the change to PPG is small: instead of splatting the radiance estimate $\hat L_i$ into the tree, splat the *squared* sample weight $g^2 / p$ (BSDF times cosine times $\hat L_i$, times the MIS weight and the relative pixel throughput, all squared, divided by the sampling density), then multiply each leaf by its size and take the square root before normalizing. There is no extra cost and no new parameter.
 
-**Reading the methods in this part with this in mind.** The radiance-based methods (PPG, the radiance variants of SDMM and NPM, the irradiance field of VXPG) learn $\mathbb{E}[\hat L_i]$ and drop the BSDF. The product methods (NIS, NASG, the product variant of NPM, warp composition, distribution factorization) learn the noise-free product ${\class{term-bsdf}{f_s}}{\class{term-light}{L_i}}\lvert\cos\theta\rvert$. Neither accounts for the variance of the nested estimate. The training loss decides which target a learned density actually converges to when its training targets are noisy Monte Carlo estimates $\hat f$ of the integrand. The [KL loss](#minimizing-kl-divergence) enters $\hat f$ linearly, so its expectation is the KL loss for the mean $f$, and its minimizer is $q \propto f$, whatever the noise. The [χ² (variance) loss](#minimizing-variance-χ-divergence) enters $\hat f$ squared, so its expectation is $\int \mathbb{E}[\hat f^2]/q$, minimized by $q \propto \sqrt{\mathbb{E}[\hat f^2]}$: the variance-aware target of $\eqref{eq:td-optimal}$.
+**Reading the methods in this part with this in mind.** The radiance-based methods (PPG, the radiance variants of SDMM and NPM) learn $\mathbb{E}[\hat L_i]$ and drop the BSDF. VXPG stores only irradiance, but approximates visibility, geometry and BSDF when it selects a voxel. The product methods (NIS, NASG, the product variant of NPM, warp composition, distribution factorization) learn the noise-free product ${\class{term-bsdf}{f_s}}{\class{term-light}{L_i}}\lvert\cos\theta\rvert$. Neither target accounts for the variance of the nested estimate. The training loss decides which target a learned density actually converges to when its training targets are noisy Monte Carlo estimates $\hat f$ of the integrand. The [KL loss](#minimizing-kl-divergence) enters $\hat f$ linearly, so its expectation is the KL loss for the mean $f$, and its minimizer is $q \propto f$, whatever the noise. The [χ² (variance) loss](#minimizing-variance-χ-divergence) enters $\hat f$ squared, so its expectation is $\int \mathbb{E}[\hat f^2]/q$, minimized by $q \propto \sqrt{\mathbb{E}[\hat f^2]}$: the variance-aware target of $\eqref{eq:td-optimal}$.
 
 ### Real-Time Neural Radiance Caching (2021)
 
@@ -3575,7 +3315,7 @@ So the change to PPG is small: instead of splatting the radiance estimate $\hat 
 
 Real-time Neural Radiance Caching (NRC) [[7]](#ref-7) is a method for accelerating path-traced global illumination by approximating the scattered radiance field using a neural network. The system handles fully dynamic scenes without assumptions about lighting, geometry, or materials. The core idea is to **terminate paths early** by querying a neural cache once the path spread becomes large enough to blur small inaccuracies in the cache approximation.
 
-NRC is a radiance cache for path termination, not a guiding distribution. It is included here because later guiding methods build on it. Neural Parametric Mixtures [[8]](#ref-8) and Distribution Factorization [[10]](#ref-10) both implement their networks in tiny-cuda-nn (Müller 2021), the CUDA code in which NRC's input encoding, [fully fused network](#fully-fused-neural-networks) and optimizer were released. Distribution Factorization also follows NRC to cache radiance, using the cache to reduce the variance of its training gradients and to estimate the normalization factor of its target.
+NRC is a radiance cache for path termination, not a guiding distribution. It is included here because a later guiding method builds on it: Distribution Factorization [[10]](#ref-10) follows NRC to cache radiance, using the cache to reduce the variance of its training gradients and to estimate the normalization factor of its target.
 
 The neural network approximates the scattered radiance ${\class{term-light}{L_s(x,\omega)}}$, which represents the radiative energy leaving point $x$ in direction $\omega$ after being scattered at $x$:
 
@@ -3625,7 +3365,7 @@ At the terminal vertex $x_k$, the neural radiance cache $\hat{L}_s(x_k,\omega_k)
 
 ##### Training Phase
 
-A small fraction (typically under 3%) of rendering paths are extended by a few vertices to form **training paths**, the *training suffix* of {{< figref "fig-radiance-cache-png" >}}. These longer paths are terminated using the same area-spread heuristic applied to the training suffix. The collected radiance estimates along all vertices of the training paths serve as reference values for updating the neural cache.
+A small fraction of rendering paths are extended by a few vertices to form **training paths**, the *training suffix* of {{< figref "fig-radiance-cache-png" >}}. These longer paths are terminated using the same area-spread heuristic applied to the training suffix. The collected radiance estimates along all vertices of the training paths serve as reference values for updating the neural cache.
 
 #### Self-Training Strategy
 
@@ -3643,30 +3383,13 @@ $$
 \bar{W}_t := \frac{(1-\alpha)\, W_t + \alpha\, \eta_{t-1}\, \bar{W}_{t-1}}{\eta_t}, \quad \text{where } \eta_t := 1 - \alpha^t
 $$
 
-This is the normalized (bias-corrected) average: the weights of $W_t$ and $\bar{W}_{t-1}$ sum to one. The equation as printed in the paper (its Eq. 2) omits the $1/\eta_t$ on the second term, so its weights do not sum to one; NVIDIA's tiny-cuda-nn EMA implementation applies the $1/\eta_t$ factor to both terms, as written here.
+This is the normalized (bias-corrected) average: the weights of $W_t$ and $\bar{W}_{t-1}$ sum to one.
 
 The parameter $\alpha = 0.99$ balances fast adaptation with temporal stability. The EMA weights $\bar{W}_t$ are used for rendering queries, while raw weights $W_t$ continue to be optimized.
 
 #### Network Architecture and Input Encoding
 
-Parameters and their encoding, amounting to $62$ dimensions: `freq` denotes frequency encoding [Mildenhall et al. 2020], `ob` denotes one-blob encoding [Müller et al. 2019], `sph` denotes a conversion to spherical coordinates normalized to $[0,1]^2$, and `id` is the identity.
-
-| Parameter             | Symbol                   | with Encoding                                      |
-|----------------------|---------------------------|----------------------------------------------------|
-| Position             | $ \mathbf{x} \in \mathbb{R}^3 $        | $\mathrm{freq}(\mathbf{x}) \in \mathbb{R}^{3 \times 12}$ |
-| Scattered dir.       | $ \omega \in S^2 $        | $\mathrm{ob}(\mathrm{sph}(\omega)) \in \mathbb{R}^{2 \times 4}$ |
-| Surface normal       | $ \mathbf{n}(\mathbf{x}) \in S^2 $ | $\mathrm{ob}(\mathrm{sph}(\mathbf{n}(\mathbf{x}))) \in \mathbb{R}^{2 \times 4}$ |
-| Surface roughness    | $ r(\mathbf{x}, \omega) \in \mathbb{R} $ | $\mathrm{ob}\!\left( 1 - e^{-r(\mathbf{x},\omega)} \right) \in \mathbb{R}^{4}$ |
-| Diffuse reflectance  | $ \alpha(\mathbf{x}, \omega) \in \mathbb{R}^3 $ | $\mathrm{id}(\alpha(\mathbf{x},\omega)) \in \mathbb{R}^3$ |
-| Specular reflectance | $ \beta(\mathbf{x}, \omega) \in \mathbb{R}^3 $ | $\mathrm{id}(\beta(\mathbf{x},\omega)) \in \mathbb{R}^3$ |
-
-**Frequency encoding** ($\mathrm{freq}$) is applied to position using 12 sine functions with frequencies $2^d$, $d \in \{0, \ldots, 11\}$. **One-blob encoding** ($\mathrm{ob}$) with $k=4$ evenly-spaced blobs is used for directional parameters and roughness. Diffuse and specular reflectances are passed directly ($\mathrm{id}$).
-
-#### Training Budget and Amortization
-
-The training budget is kept stable and independent of image resolution by using a fixed number of training records per frame. Training paths are interleaved with rendering paths using a tiling mechanism: one path per tile is promoted to a training path using a random offset.
-
-Training uses $s = 4$ batches of $l = 16384$ records each (65536 total per frame). The tile size is dynamically adjusted to match this target budget. Cache updates and queries together cost about 2.6 ms per frame at Full HD; training alone averages about 1.1 ms.
+The network takes the position, the scattered direction, the surface normal, the roughness and the diffuse and specular reflectances. The position is **frequency encoded**, the directions and the roughness are one-blob encoded, and the reflectances are passed as they are.
 
 #### Loss Function and Optimization
 
@@ -3678,25 +3401,11 @@ $$
 
 where $\mathrm{sg}(\cdot)$ stops the gradient (its argument is treated as a constant). The targets are the radiance estimates collected at every vertex of the training paths, and optimization uses Adam.
 
-Four gradient descent steps are performed per frame on disjoint random subsets of the frame's training data, so no record is seen twice. The high learning rate and multiple steps per frame enable rapid adaptation to dynamic scenes.
-
-#### Fully Fused Neural Networks
-
-The real-time budget is only met because of how the network is implemented. Written from scratch in a GPU programming language to exploit the memory hierarchy, it outperforms TensorFlow (v2.5.0) by almost an order of magnitude.
-
-The reasoning behind that speedup matters beyond this paper, because it explains a constraint every real-time neural guiding method inherits. The computational cost of a fully connected network **scales quadratically with its width**, whereas its **memory traffic scales linearly**. Modern GPUs have vastly larger computational throughput than memory bandwidth, so for *narrow* networks like this one the bottleneck is the linear memory traffic rather than the arithmetic. The key to performance is therefore minimizing traffic to slow global memory (VRAM and high-level caches), which is what "fully fused" means: the whole network is evaluated within a single kernel, keeping intermediate activations in registers and shared memory.
-
-This is why NRC can afford a network in the inner loop at all, and why the NIS runtime-cost problem discussed above is not a fixed property of neural methods.
-
 #### Discussion and Future Work
-
-**Precomputation.** No precomputation is performed. It could be incorporated, either by pre-training a good initial network state or by a low-overhead meta-learning technique, but it is considered strictly optional. Since the cache adapts rapidly to the current situation (8 frames are sufficient), precomputation can be of only limited benefit.
 
 **Cache artifacts.** High-frequency temporal flickering is suppressed using an exponential moving average over the optimized network weights, but **subtle low-frequency scintillation remains**. Additionally, the frequency encoding causes distracting axis-aligned oscillations throughout space. These artifacts are imperceptible when the cache is used at non-primary path vertices, but using the cache *at the primary vertex* would be desirable in cases where noise is not an option, and stabilizing the prediction for that remains future work.
 
 **Additional network inputs.** Input encodings alone are not sufficient to learn a detailed, high-frequency representation of features in the scattered radiance that **correlate poorly with all of the network inputs**. Shadows and caustics are the named examples: they are unrelated to the local surface attributes passed to the network, and are therefore learned at a much slower rate, or not at all if the network is too small or the radiance estimates are too noisy.
-
-**Volumes.** The cache parameterization is not tied to a surface representation, so it can also be used in volumetric rendering. A straightforward implementation yields promising results; for volume queries the undefined parameters (surface roughness, normal, albedo and specular coefficients) are simply set to default constants.
 
 ### Spatio-Directional Mixture Models (2022)
 
@@ -3783,18 +3492,15 @@ After conditioning $p_{L_i}(\omega_i \mid x)$ and $p_{f_s}(\omega_i \mid \omega_
 
 Computing the product requires the product between **each pair of mixture components**. For a pair parameterized by $(\mu_1, \Sigma_1)$ and $(\mu_2, \Sigma_2)$, the two must be expressed within the same tangent space; without loss of generality the second is parameterized in the $\mu_1$-centered tangent space.
 
-In that tangent space the second mean vector is $\log_{\mu_1}(\mu_2)$: the log-map takes a direction on the sphere into the $\mu_1$-centred tangent space, and the exp-map takes tangent-space samples back to the sphere. (The paper's text says "exp-map" here, but its Eq. 17 and Fig. 7 use $\log_{\mu_1}(\mu_2)$.) **How $\Sigma_2$ should transform between tangent spaces is the harder question.** The naïve approach of simply reusing the covariance matrix is not correct, and the paper develops a first-order approximation that enables an accurate tangent-space covariance update.
+In that tangent space the second mean vector is $\log_{\mu_1}(\mu_2)$: the log-map takes a direction on the sphere into the $\mu_1$-centred tangent space, and the exp-map takes tangent-space samples back to the sphere. **How $\Sigma_2$ should transform between tangent spaces is the harder question.** The naïve approach of simply reusing the covariance matrix is not correct, and the paper develops a first-order approximation that enables an accurate tangent-space covariance update.
 
 This distinguishes SDMM-product from the <span class="term-light">radiance</span>-only guiding of PPG. The <span class="term-bsdf">BSDF</span> factor enters the guiding distribution itself through an approximate closed-form product of mixture components (first-order covariance transform, keeping only the two largest BSDF components). It is no longer left entirely to BSDF sampling, although a 30% BSDF sampling fraction is still mixed in.
 
 #### Discussion and Future Work
 
-**Mini-batch EM versus stepwise EM.** Stepwise EM is an alternative online EM algorithm. The difference is the frequency of the Robbins–Monro update of the sufficient statistics: stepwise EM updates **per sample**, mini-batch EM **per mini-batch**. Mini-batch EM is preferred for two reasons. The update is expensive in tangent spaces, and stepwise EM **unduly weights earlier samples within the same batch higher**, because they experience the Robbins–Monro update earlier despite being sampled from the same distribution. That uneven averaging of the batch's sufficient statistics unnecessarily increases the variance of the optimization.
-
 **Practicality.** This is stated frankly in the paper and is the main limitation:
 
-*   Against PPG [[4]](#ref-4), both the radiance- and product-based approaches show **superior equal-sample-count error**, but the computational overhead of the Mitsuba implementation means better *overall efficiency* on **only a subset of scenes**.
-*   Against vMF mixtures the gap is larger: **similar error at equal sample counts, but their lower computational cost gives better efficiency in most scenes.**
+*   The mixtures fit the target well, but fitting, evaluating and sampling them adds overhead, so lower error per sample does not always mean better overall efficiency.
 *   The conclusion drawn is that the practicality of spatio-directional mixture models is limited, and further research into efficient implementations and approximations is needed. Automatic pruning of the product mixture is suggested as one promising optimization. The bottleneck may also shift in more complex scenes, where ray tracing and shading cost more.
 
 **Combination with reprojection.** Learning 5D mixtures and reprojecting 2D mixtures are not mutually exclusive. The reprojection heuristic breaks down in some situations, with **lensing effects** the given example, where the appropriate hemispherical movement is actually the *reverse* of what reprojection would predict.
@@ -3891,13 +3597,6 @@ G(x\mid\Phi_E)=
 G:\mathbb{R}^3\to\mathbb{R}^{L\times F}.
 $$
 
-(The paper's equation writes "bilinear", but the interpolation is over the eight corners of a 3D grid cell, i.e. trilinear.)
-
-{{< figure src="/images/path_tracing/npm/emb_interpolation.svg"
-caption="Embedding interpolation: the features assigned to the nearby grid points surrounding $x$ are interpolated at each level $G_l$, and concatenated across levels to obtain the spatial embedding $G(x)$. (Detail of the NPM overview figure above; image by Dong et al. [[8]](#ref-8))"
-width="40%" >}}
-
-
 #### Decoding Mixture Parameters
 
 A lightweight MLP with parameters $\Phi_M$ turns the embedding into the mixture parameters. Its raw outputs $(\lambda'_k,\kappa'_k,\theta'_k,\phi'_k)$ are unconstrained, so each is mapped into its valid range by an activation:
@@ -3908,7 +3607,7 @@ A lightweight MLP with parameters $\Phi_M$ turns the embedding into the mixture 
 | $\lambda_k$ | $[0,1]$ | Softmax | $\lambda_k=\frac{\exp(\lambda'_k)}{\sum_j\exp(\lambda'_j)}$ |
 | $\theta_k,\phi_k$ (spherical coords of $\mu_k$) | $[0,1]$ | Logistic | $\theta_k=\frac1{1+\exp(-\theta'_k)}$ |
 
-The mean directions are then obtained from the normalized spherical coordinates. (The paper only states that $(\theta_k,\phi_k)$ are the normalized spherical coordinates of $\mu_k$; the explicit formula below is the natural reading.)
+The mean directions are then obtained from the normalized spherical coordinates.
 
 $$
 \mu_k = \bigl(
@@ -3917,11 +3616,6 @@ $$
 \cos(\pi\theta_k)
 \bigr).
 $$
-
-{{< figure src="/images/path_tracing/npm/decoding_parameters.svg"
-caption="Decoding the parameters $\Theta$ of the vMF mixture $\mathcal{V}(\omega_i \mid \Theta)$ with $K$ components from the MLP output, giving the learned parametric mixture used to importance sample the scattering direction. (Detail of the NPM overview figure above; image by Dong et al. [[8]](#ref-8))"
-width="100%" >}}
-
 
 #### Loss: KL Divergence
 
@@ -3973,37 +3667,14 @@ $$
 \mathrm{MLP}\big(G(x\mid\Phi_E)\oplus \mathrm{SH}(\omega_o)\oplus \mathrm{SH}(n)\oplus r \mid\Phi_M\big) .
 $$
 
-NPM-radiance omits $\omega_o$. No precomputed BSDF mixture is multiplied in: the BSDF and cosine factors are learned by the network itself. The gain in accuracy comes at a modest cost, roughly 10–20% longer render time than NPM-radiance in the paper's timing table. During rendering, directions are drawn from a 50/50 mixture of BSDF sampling and $\mathcal{V}$.
+NPM-radiance omits $\omega_o$. No precomputed BSDF mixture is multiplied in: the BSDF and cosine factors are learned by the network itself. During rendering, directions are drawn from a 50/50 mixture of BSDF sampling and $\mathcal{V}$.
 
 
 #### Online Training Scheme
 
-**Renderer integration.** The method is implemented on a custom GPU-accelerated renderer based on OptiX, with training and inference integrated into a **wavefront-style path tracer**. Splitting the traditional megakernel path tracer into multiple specialized kernels lets ray casting, importance sampling, and BSDF evaluation be performed in coherent chunks over large sets of traced paths, which improves GPU thread utilization by reducing control-flow divergence.
-
-The reason this matters for a *neural* guiding method specifically: it allows the guiding distributions to be sampled and evaluated **at each vertex along the path in parallel**, significantly accelerating training and inference. Training and inference samples are placed into queues using a **structure-of-arrays (SoA)** memory layout to improve memory locality. At each ray intersection of a chunk of traced paths, the queued queries for guiding distributions are processed via **batched network inference**; sampling and evaluation then run in their own specialized kernels before the next ray-cast kernel.
-
-This gives maximum parallelism through large-batch training and inference, minimizing latency from waiting network queries while **avoiding inefficient single-sample inference**, the failure mode that made earlier neural guiding methods impractical.
-
 **Training.** The same configuration trains every scene online during rendering, with **no scene-specific fine-tuning or precomputation**. MC radiance estimates are collected along each traced path and split into mini-batches.
 
-#### Guiding Network
-
-Implemented on the `tiny-cuda-nn` framework. Concrete configuration:
-
-| Component | Setting |
-|---|---|
-| MLP (both NPM-radiance and NPM-product) | 3 linear layers of width 64 |
-| Activation | ReLU, except the last layer which uses custom mapping functions |
-| vMF components | $K = 8$, i.e. $\Theta \in \mathbb{R}^{8 \times 4}$ |
-| Spatial embedding levels | $L = 8$ grids of increasing resolution |
-| Coarsest / finest resolution | $D_1 = 8$ / $D_8 = 86$ |
-| Features per level | $F = 4$ floats |
-
 #### Discussion
-
-**Performance analysis.** At $1280 \times 720$, one batched NPM evaluation over a full frame of queries (network inference plus importance sampling the decoded mixtures) takes about **3 ms**. A training step over a batch of $2^{18}$ samples costs about **10 ms**, so a typical training process of roughly 1000 steps takes about **10 s to converge** on a single GPU. NPM holds about **2M learnable parameters**, giving a memory consumption of **under 10 MB**.
-
-The compact implicit representation results in less control-flow divergence, better memory locality and better caching performance. Together these make the method practical for modern GPU parallelization, **which is often harder to achieve with the tree-like spatial subdivision schemes used by most previous guiding methods**, a direct contrast with PPG's SD-tree [[4]](#ref-4).
 
 **Alternative solutions to parallax.** Other work tackles the same problem: Dodik et al. [[3]](#ref-3) use spatio-directional mixtures conditioned on $\mathbf{x}$ and $\omega_o$ to correlate target distributions with spatial positions, and Ruppert et al. [2020] (cited in [[8]](#ref-8)) warp the guiding distributions within spatial subdivisions to resemble the true distribution. Both adopt sophisticated strategies that are **difficult to parallelize efficiently on GPUs**, for example batched expectation-maximization.
 
@@ -4027,20 +3698,7 @@ A vMF mixture is isotropic: each lobe is radially symmetric about its axis, so e
 
 The governing constraint on the representation is stated directly: one of the main requirements for progressive learning of a distribution with neural networks is that models be **easily normalizable**, implying that a model must have a **closed-form integral**.
 
-*Marginalizable density model approximation (MDMA).* A bivariate distribution can be modelled as
-
-$$
-\begin{equation}
-D(x, y) = \sum_{i,j} A_{ij}\, \phi_{1i}(x)\, \phi_{2j}(y),
-\label{eq:nasg-mdma}
-\end{equation}
-$$
-
-where $\phi_{1i}$ and $\phi_{2j}$ are 1D normalized distributions and $A_{ij}$ are normalized coefficients summing to 1. In practice the 1D distributions can be piecewise-linear or piecewise-quadratic splines. With a limited number of components MDMA learns only a coarse distribution, so it always gives poor results for distributions with high-frequency spots.
-
-Despite that limited accuracy, MDMA **works well at learning distributions from sparse, noisy samples** compared with non-normalizable models such as polynomial models or spherical harmonics: during training, samples with high energy can lower the contribution of other areas, and the training eventually converges. This property is what matters when learning from sparse online rendering samples.
-
-*Normalized Gaussian mixtures* address the accuracy limitation:
+**Normalized Gaussian mixtures** meet this requirement:
 
 $$
 \begin{equation}
@@ -4132,28 +3790,7 @@ One caveat the paper flags in a footnote: in the form of $\eqref{eq:nasg}$, NASG
 
 ##### Network Architecture
 
-The network is kept deliberately simple given the performance requirements: a **four-layer MLP with 128 units per layer, without bias**.
-
-The input consists of the shading point location $x$, outgoing ray direction $\omega_o$, and surface normal $n$. The location is encoded into a **57-dimensional vector**, giving an input size of $57 + 3 + 3 = 63$, **padded to 64 for hardware acceleration**, with the padded values set to 1, which serves as an alternative to the bias of the hidden layers.
-
-Encoding follows [[6]](#ref-6)'s one-blob scheme rather than something more elaborate such as multiresolution hash encoding, because a pilot study showed very little improvement to justify the overhead:
-
-| Parameter | Symbol | Encoding |
-|---|---|---|
-| Position | $p \in \mathbb{R}^3$ | $\mathrm{ob}(p)$ |
-| Outgoing ray direction | $\omega_o \in [-1,1]^3$ | $\omega_o$ |
-| Surface normal | $n \in [-1,1]^3$ | $n$ |
-
-The lobe frame is parameterized by Euler angles $(\theta,\phi,\tau)$ (distinct from the polar coordinates of $v$ used above): $z=(\cos\phi\sin\theta,\ \sin\phi\sin\theta,\ \cos\theta)$ and $x=(\cos\theta\cos\phi\cos\tau-\sin\phi\sin\tau,\ \cos\theta\sin\phi\cos\tau+\cos\phi\sin\tau,\ -\sin\theta\cos\tau)$. Each component therefore has seven scalars, $\cos\theta,\sin\phi,\cos\phi,\sin\tau,\cos\tau,\lambda,a$, and the network outputs $8N+1$ values.
-
-The network output is decoded into NASG mixture parameters:
-
-| Parameter | Symbol | Decoding |
-|---|---|---|
-| $\cos\theta, \sin\phi, \cos\phi, \sin\tau, \cos\tau$ | $s_0 \in \mathbb{R}^{5 \times N}$ | $\mathrm{sigmoid}(s_0) \times 2 - 1$ |
-| $\lambda, a$ | $s_1 \in \mathbb{R}^{2 \times N}$ | $e^{s_1}$ |
-| Component weights | $A \in \mathbb{R}^N$ | $\mathrm{softmax}(A)$ |
-| Selection probability | $c \in \mathbb{R}$ | $\mathrm{sigmoid}(c)$ |
+The network is a small MLP. Its input is the shading point (one-blob encoded, as in [[6]](#ref-6)), the outgoing direction and the surface normal, and its output is the parameters of each NASG component, the component weights and the probability of choosing between BSDF sampling and guiding.
 
 ##### Training
 
@@ -4269,8 +3906,6 @@ caption="Overview of the visibility-aware voxel selection algorithm. (a-b) To re
 width="85%"
 >}}
 
-Superpixel clustering uses the **SLIC** superpixel algorithm taking geometry similarity into account, while a simplified **K-means** groups voxels into supervoxels based on visibility and irradiance information. For each superpixel–supervoxel pair, 32 pairs of shading points and $x_2$ vertices are selected within the cluster pair and their binary visibility queried by tracing a ray. Because both ends of these rays are expected to be close, they are typically coherent and can be efficiently traced.
-
 At sampling time, the superpixel $SP_i$ of the shading point is identified, a supervoxel $SV_j$ is selected with probability proportional to the product of average throughput and total power, $\bar{T}_{i,j}\cdot\sum_{v_k\in SV_j}\Phi(v_k)$, which approximately product-samples irradiance, visibility and BSDF, and finally one voxel within $SV_j$ is chosen based on its power $\Phi$ as in $\eqref{eq:vxpg-power}$.
 
 #### Intra-Voxel Sampling
@@ -4317,10 +3952,6 @@ The method can also be applied to direct illumination and multi-bounce indirect 
 #### Discussion, Limitations and Future Work
 
 *   **Unbiasedness.** BSDF samples serve dual purposes, light injection and MIS. Spawning one BSDF path per frame and successively using it for both purposes produces a **biased** outcome. Two fixes are given: use $x_2$ of BSDF paths from the *previous* frame for light injection, resulting in a one-frame lag (the strategy all previous path guiding approaches use, given their focus on static scenes), or spawn two BSDF rays for light injection and MIS respectively, which adds overhead but helps in highly dynamic scenarios. In practice the bias can also simply be ignored: experiments suggest it is closely tied to light injection, and where light injection captures most contributing voxels no bias is observed. Missed voxels bias the corresponding pixels, but the injection strategy tends to find voxels contributing to a greater number of pixels, so any bias is relatively small and localized.
-*   **Temporal stability.** The approach is temporally stable in most cases, but different voxel clustering can lead to different amounts of variance across frames, especially in scenes with complex visibility.
-*   **Caustics transport.** Only irradiance is estimated at $x_2$ vertices, neglecting the potential specular effect, so guiding general indirect light reflected from a glossy surface towards a primary vertex would be challenging. VXPG can potentially be used to guide photon tracing instead.
-*   **Scalability to large-scale scenes.** Results are shown on moderately large scenes such as <span style="font-variant:small-caps">Zero-Day</span> (5.2 million triangles), but two concerns remain. The cost of geometry injection generally scales linearly with the number of triangles, for which LoD is adopted as a solution. And large scenes may lead to less precise bounds of geometries, for which a higher resolution voxel is essential; a hierarchical structure such as a clipmap or sparse voxel octree might be useful for very large-scale scenes.
-
 ### Warp Composition (2024)
 
 {{<
@@ -4390,13 +4021,6 @@ width="80%"
 #### Head Warp - Conditional Neural Spline Flow
 The head warp learns the intermediate density that, composed with the fixed emitter warp, reproduces the product $p_1 \cdot p_2$. The paper stresses that this differs from fitting $p_2$ directly, which would not yield the correct product distribution.
 
-{{<
-figure src="/images/path_tracing/warp_composition/head_warp.png"
-id="fig-head-warp"
-caption="Toy example: the simple conditioned density $p_2(\cdot \mid \mu)$, a Gaussian with parameterized mean $\mu$, standing in for the material factor. (Detail of the naive-fit figure at the start of this section; image by Litalien et al. [[9]](#ref-9))"
-width="50%"
->}}
-
 It is conditioned on the shading condition $c = (\omega_o, n, \text{material parameters})$, which an optional conditioner encoder converts into a latent vector $\xi$. The warp $y = h_\theta(u \mid c)$, $u \in [0,1]^2$, consists of two coupling layers, each a **circular rational-quadratic spline** whose parameters are predicted, per layer, from the concatenation $(c, \xi)$ and the pass-through coordinate. The head warp is intentionally compact, because the intermediate density it has to learn is much smoother than the product.
 
 
@@ -4409,13 +4033,6 @@ The tail of the pipeline is an **unconditional** transformation of head-warp sam
 The pragmatic answer is to fit a large NF model to the emitter image. A spline-based flow **guarantees a smooth map by construction**, and because this particular distribution is unconditional, it can be trained efficiently using samples generated by either of the two conventional schemes above. Increasing the number of spline bins makes the added approximation error arbitrarily small.
 
 An optimal-transport map was considered and rejected: the regularization required to obtain practical OT solutions meant it did not perform well **unless the target itself was smooth**, which is far from the case for natural environment maps.
-
-{{<
-figure src="/images/path_tracing/warp_composition/tail_warp.png"
-id="fig-tail-warp"
-caption="Toy example: the complex unconditioned density $p_1$ (an image), standing in for the emitter factor that the tail warp handles. (Detail of the naive-fit figure at the start of this section; image by Litalien et al. [[9]](#ref-9))"
-width="50%"
->}}
 
 The tail warp is a large normalizing flow, trained **once per environment map**, that encodes the detail of the lighting: spikes, sharp regions and multiple lobes. For rendering it is precomputed into a **high-resolution lookup**, which gives constant-time forward evaluation and a stable Jacobian, with no conditioning.
 
@@ -4439,14 +4056,6 @@ where $J_{h_\theta}$ and $J_C$ are the Jacobians of the head and tail flows. Tog
 
 This density lives on the unit square $\mathcal{X}$, where the KL training is done; the paper omits the final lat-long warp. For use in a renderer (in the estimator and in MIS weights), the solid-angle density additionally needs the lat-long Jacobian. For the standard parameterization $x = (\phi/2\pi,\ \theta/\pi)$ this gives $p_\Phi(\omega \mid c) = p_\Phi(x \mid c)/(2\pi^2\sin\theta)$.
 
-{{<
-figure src="/images/path_tracing/warp_composition/product_warp.png"
-id="fig-product-warp"
-caption="Toy example: the target product $p_1 \cdot p_2$ that the composed mapping $T = C \circ h_\theta$ is trained to reproduce. (Detail of the naive-fit figure at the start of this section; image by Litalien et al. [[9]](#ref-9))"
-width="50%"
->}}
-
-
 #### Training Objective - Forward KL
 
 The head warp is trained, with the tail warp fixed, by minimizing the **forward KL divergence**
@@ -4465,7 +4074,7 @@ $$
 
 where the second expression is the change of variables above.
 
-**Entropic regularization.** The forward-KL loss is augmented as $\mathcal{L} = \mathcal{L}_{\mathrm{KL}} + \lambda\,\mathcal{L}_H$, with $\mathcal{L}_H = \mathbb{E}_{x\sim p^*}\big[p_\Phi(x)\log p_\Phi(x)\big]$ and $\lambda = 10^{-4}$ (Eqs. 11 and 12 of the paper; note the expectation is over the target $p^*$, not over $p_\Phi$). Forward KL tends to over-fit high-density regions and leave low-density regions under-represented (causing fireflies); the regularizer penalizes such mismatched densities.
+**Entropic regularization.** The forward-KL loss is augmented as $\mathcal{L} = \mathcal{L}_{\mathrm{KL}} + \lambda\,\mathcal{L}_H$, with $\mathcal{L}_H = \mathbb{E}_{x\sim p^*}\big[p_\Phi(x)\log p_\Phi(x)\big]$ and $\lambda = 10^{-4}$. Forward KL tends to over-fit high-density regions and leave low-density regions under-represented (causing fireflies); the regularizer penalizes such mismatched densities.
 
 
 #### Discussion
@@ -4534,17 +4143,9 @@ Estimating the joint PDF therefore comes down to predicting two 1D distributions
 
 #### Neural Network Architecture and Discretization
 
-The two coordinates $\epsilon_1$ and $\epsilon_2$ are discretized into $M_1$ and $M_2$ locations ({{< figref "fig-df-pdf-grid" >}}), and **two independent networks** estimate the PDF at those locations ({{< figref "fig-df-network" >}}). The marginal network $f_{\boldsymbol{\omega}_1}$ takes $\mathbf{x}$ and $\boldsymbol{\omega}_o$ and outputs an $M_1$-dimensional vector $\mathbf{v}_1$, which models $p_{\boldsymbol{\omega}_1}(\epsilon_1 \mid \mathbf{x}, \boldsymbol{\omega}_o)$. The conditional network $f_{\boldsymbol{\omega}_2}$ additionally takes $\epsilon_1$ and outputs an $M_2$-dimensional vector $\mathbf{v}_2$, which models $p_{\boldsymbol{\omega}_2}(\epsilon_2 \mid \epsilon_1, \mathbf{x}, \boldsymbol{\omega}_o)$. The PDF at an arbitrary location is obtained by interpolating between the discrete locations.
+The two coordinates $\epsilon_1$ and $\epsilon_2$ are discretized into $M_1$ and $M_2$ locations, and **two independent networks** estimate the PDF at those locations ({{< figref "fig-df-network" >}}). The marginal network $f_{\boldsymbol{\omega}_1}$ takes $\mathbf{x}$ and $\boldsymbol{\omega}_o$ and outputs an $M_1$-dimensional vector $\mathbf{v}_1$, which models $p_{\boldsymbol{\omega}_1}(\epsilon_1 \mid \mathbf{x}, \boldsymbol{\omega}_o)$. The conditional network $f_{\boldsymbol{\omega}_2}$ additionally takes $\epsilon_1$ and outputs an $M_2$-dimensional vector $\mathbf{v}_2$, which models $p_{\boldsymbol{\omega}_2}(\epsilon_2 \mid \epsilon_1, \mathbf{x}, \boldsymbol{\omega}_o)$. The PDF at an arbitrary location is obtained by interpolating between the discrete locations.
 
 The paper sets $M_1 = 32$ and $M_2 = 16$. The second dimension gets the lower resolution because $\epsilon_2$ covers the smaller angular range, $\theta \in [0, \pi]$, against $\phi \in [0, 2\pi]$ for $\epsilon_1$.
-
-{{< 
-figure src="/images/path_tracing/distribution_factorization/grid.svg"
-id="fig-df-pdf-grid"
-noinvert="true"
-caption="The $M$-dimensional vector $\mathbf{v}$ holding the PDF estimate at discrete locations, obtained by applying softmax to the network output and multiplying each element by $M$. (Detail of the network figure below; image by Figueiredo et al. [[10]](#ref-10))"
-width="60%" 
->}}
 
 Both networks have the same architecture: 3 hidden layers of 64 neurons with ReLU activations. To make the output a valid PDF that integrates to one, a softmax is applied and each element is multiplied by the number of bins $M$,
 
@@ -4561,8 +4162,6 @@ caption="MLP takes the condition $\mathcal{C}$ as the input and estimates an $M$
 width="70%" 
 >}}
 
-The inputs are encoded before they reach the networks: the position $\mathbf{x}$ with a learnable dense grid, the direction $\boldsymbol{\omega}_o$ with spherical harmonics of degree 4, and the normal and roughness with one-blob encoding using 4 bins. The conditional input $\epsilon_1$ of $f_{\boldsymbol{\omega}_2}$ uses a triangle wave encoding with 12 frequencies. The networks are implemented in tiny-cuda-nn.
-
 
 #### Interpolation Strategies
 
@@ -4574,13 +4173,6 @@ $$
 p_{\boldsymbol{\omega}}(\epsilon \mid \mathbf{C}) = \mathbf{v}[\lfloor\epsilon M\rfloor] .
 $$
 
-{{< 
-figure src="/images/path_tracing/distribution_factorization/nearest_neighbor.svg"
-id="fig-df-nearest"
-caption="Nearest neighbor interpolation: the PDF at an arbitrary location uses the estimate at the closest sample, giving a piecewise-linear CDF. (Detail of the interpolation figure below; image by Figueiredo et al. [[10]](#ref-10))"
-width="50%" 
->}}
-
 **Linear interpolation.** The PDF is linearly interpolated between the estimates at the two nearest discrete coordinates,
 
 $$
@@ -4588,14 +4180,6 @@ p_{\boldsymbol{\omega}}(\epsilon \mid \mathbf{C}) = (1-\alpha)\mathbf{v}[m] + \a
 $$
 
 where $m = \lfloor \epsilon M - 0.5 \rfloor$ and $\alpha = \epsilon M - m - 0.5$.
-
-{{< 
-figure src="/images/path_tracing/distribution_factorization/linear_interp.svg"
-id="fig-df-linear-interp"
-caption="Linear interpolation: the PDF at an arbitrary location is interpolated between the two closest samples, giving a piecewise-quadratic CDF. (Detail of the interpolation figure below; image by Figueiredo et al. [[10]](#ref-10))"
-width="50%" 
->}}
-
 
 {{< 
 figure src="/images/path_tracing/distribution_factorization/interp.svg"
@@ -4649,10 +4233,9 @@ width="80%"
 >}}
 
 
-
 #### Training Details
 
-Training is online and takes the first 30% of the allocated budget. Adam is used with a learning rate of $10^{-2}$ for $f_{\boldsymbol{\Phi}}$ and $3 \times 10^{-2}$ for $f_{\boldsymbol{\omega}_1}$ and $f_{\boldsymbol{\omega}_2}$. 70% of the paths are guided by the learned distribution, and the remaining 30% use BSDF sampling for exploration.
+Training is online and takes the first 30% of the allocated budget. 70% of the paths are guided by the learned distribution, and the remaining 30% use BSDF sampling for exploration.
 
 {{< 
 figure src="/images/path_tracing/distribution_factorization/df-overview.svg"
@@ -4674,32 +4257,31 @@ The motivations differ accordingly: this factorization follows from the **produc
 
 #### Conclusion, Limitations, and Future Work
 
-*   **Fixed resolution is the main limitation.** The method struggles to encode features significantly smaller than each bin. The paper demonstrates this on an outdoor swimming-pool scene where **the Sun is not properly modelled**, producing excessive noise. The problem is directly tied to resolution: increasing it from $32 \times 16$ to $64 \times 32$ improves the result.
-*   NIS with fixed bin size **suffers from the same limitation**, producing slightly worse results because of higher computational cost. In contrast, PPG [[4]](#ref-4) and variance-aware guiding **quickly adapt their data structures** to focus on the directional light of the Sun, giving the least noise. This is a case where the adaptive tree beats the fixed-resolution neural representation outright.
+*   **Fixed resolution is the main limitation.** The method struggles to encode features significantly smaller than each bin. The paper demonstrates this on an outdoor swimming-pool scene where **the Sun is not properly modelled**, producing excessive noise. The problem is directly tied to resolution: a finer grid improves the result.
+*   NIS with fixed bin size **suffers from the same limitation**. In contrast, PPG [[4]](#ref-4) and variance-aware guiding **quickly adapt their data structures** to focus on the directional light of the Sun, giving the least noise. This is a case where the adaptive tree beats the fixed-resolution neural representation outright.
 *   NPM [[8]](#ref-8) uses a continuous representation but **struggles the most** in this scenario, as its optimization becomes unstable with concentrated high-intensity illumination.
-*   Discretization resolution trades quality against cost (on a different, indoor scene rendered at 750 spp): $16\times8$ → relMSE 0.4629, 91.9 s; $32\times16$ → 0.2645, 103 s; $64\times32$ → 0.2075, 139 s. On the swimming-pool scene (120 s equal time), the linear-interpolation variant improves from 0.0948 at $32\times16$ to 0.0418 at $64\times32$.
-*   Radiance caching matters for both terms. On an equal-time (120 s) comparison, no cache gives relMSE 1.2976; caching only ${\class{term-light}{L_i}}$ gives 0.5726; caching both ${\class{term-light}{L_i}}$ and ${\class{term-light}{L_r}}$ gives 0.4129.
+*   Radiance caching helps both terms: caching ${\class{term-light}{L_i}}$ reduces the error, and caching ${\class{term-light}{L_r}}$ as well reduces it further.
 *   Future work suggested: **combining the approach with explicit spatial data structures** to vary resolution by complexity, or adopting a variable bin-size strategy.
 
 ## Comparing the Methods
 
-The table collects, for each method above, what it represents and the main limitation stated in its section. Every entry restates those sections and their papers; nothing here is a new measurement.
+The table collects, for each method above, what it learns, how it represents it, and its main limitation, taken from the papers.
 
-| Method | Learns | Representation | Main stated limitation |
+| Method | Learns | Representation | Main limitation |
 |---|---|---|---|
 | PPG [[4]](#ref-4), in production [[23]](#ref-23) | Incident radiance | SD-tree: spatial binary tree, directional quadtrees | Radiance only, so MIS with BSDF sampling is still needed; piecewise constant; training samples largely discarded (addressed in production by inverse-variance weighting) |
 | Offline Deep IS [[5]](#ref-5) | First-bounce incident radiance per pixel | Sampling maps reconstructed by an offline-trained CNN | Screen space, so first bounce only; BRDF not accounted for; fixed grid resolution |
-| NIS [[6]](#ref-6) | The full product | Normalizing flow with piecewise-polynomial coupling layers | Network cost prohibitive in simple scenes; at equal time PPG often wins |
-| Variance-aware guiding [[27]](#ref-27) | A target, not a representation: $\propto\sqrt{\mathbb{E}[\hat L_i^2]}$, averaged over $\omega_o$ and the cache cell | Applied to PPG's SD-tree | None stated in the section; the density is conditioned on position only, with the BSDF averaged over the outgoing directions that occur |
+| NIS [[6]](#ref-6) | The full product | Normalizing flow with piecewise-polynomial coupling layers | Network cost prohibitive in simple scenes |
+| Variance-aware guiding [[27]](#ref-27) | A target, not a representation: $\propto\sqrt{\mathbb{E}[\hat L_i^2]}$, averaged over $\omega_o$ and the cache cell | Applied to PPG's SD-tree | The density is conditioned on position only, with the BSDF averaged over the outgoing directions that occur |
 | NRC [[7]](#ref-7) | Scattered radiance, for path termination | Small fully fused MLP | Low-frequency scintillation; shadows and caustics learned slowly |
-| SDMM [[3]](#ref-3) | Incident radiance (and BSDF) | 5D tangent-space Gaussian mixture in a kD-tree | Better equal-sample error than PPG, but better efficiency only on a subset of scenes |
+| SDMM [[3]](#ref-3) | Incident radiance (and BSDF) | 5D tangent-space Gaussian mixture in a kD-tree | Overhead of the mixtures can outweigh the better fit |
 | NPM [[8]](#ref-8) | Radiance or product | vMF mixture ($K = 8$) decoded by an MLP from a multi-resolution grid | Fixed component count; BSDF selection probability not learned; unstable under concentrated high-intensity light |
 | NASG [[16]](#ref-16) | Product | Anisotropic spherical Gaussian mixture from a network | Occasional degenerate distributions when rendering caustics; no participating media |
 | VXPG [[21]](#ref-21) | Irradiance at bounding voxels | Global voxel structure | Bias unless BSDF paths are split or lagged; caustics; scaling to large scenes |
 | Warp composition [[9]](#ref-9) | Product of BRDF × cosine and environment-map emission | Conditional spline flow composed with an environment-map flow | Training per material; poor for strongly BRDF-dominated products; sun environment maps |
 | Distribution factorization [[10]](#ref-10) | Product | Two discretized 1D PDFs from a network, with an NRC-style cache | Fixed resolution: features smaller than a bin, such as the Sun, are not modelled |
 
-Three threads run through the comparisons reported in these papers. **Cost matters as much as fit**: NIS reports that radiance-driven PPG tends to perform best at equal time because it is cheap, and SDMM reports the same against PPG and vMF mixtures. **Adaptive structures still win on concentrated light**: on the distribution-factorization paper's swimming-pool scene, PPG and variance-aware guiding adapt their trees to the Sun and give the least noise, while the fixed-resolution neural methods (distribution factorization, NIS with fixed bins) and NPM struggle. **The target is a choice**: as [Target Densities](#target-densities-variance-aware-path-guiding-2020) shows, both radiance-based and product targets ignore the variance of the nested estimate, which the variance-aware target accounts for.
+Three threads run through these methods. **Cost matters as much as fit**: a more accurate distribution only pays off if it is cheap enough to evaluate and sample. **Adaptive structures suit concentrated light**: a tree can refine around a small bright source such as the Sun, while a fixed-resolution grid cannot represent features smaller than a bin. **The target is a choice**: as [Target Densities](#target-densities-variance-aware-path-guiding-2020) shows, both radiance-based and product targets ignore the variance of the nested estimate, which the variance-aware target accounts for.
 
 ## Appendix: Non-Symmetric Scattering
 
@@ -4710,8 +4292,6 @@ This appendix follows Veach's thesis [[12]](#ref-12) on non-symmetric scattering
 Reciprocity holds for reflection. Veach (Chapters 5 and 6) shows that it fails in two common situations that are easy to miss: whenever light is refracted, and whenever shading normals are used. Both matter as soon as an algorithm traces paths from the light as well as from the camera.
 
 **Why it is easy to get wrong.** Refraction and shading normals are both implemented as *procedures* (refract the direction; evaluate the BSDF with a different normal), so the BSDF they correspond to is never written down, and nothing signals that it is not symmetric. An algorithm that traces particles from the lights must scatter them with the adjoint BSDF $f_s^*$. If it uses $f_s$ for both its camera paths and its particles, it is not solving any consistent light transport equation, and three things can happen (Veach, Section 5.1.1): computed radiance can be wrong by a factor of two or more even for a physically valid scene; algorithms that should be equivalent, such as path tracing and particle tracing, converge to different answers; and images show spurious artifacts, such as discontinuities that look like flat-shaded polygons.
-
-Some non-symmetric BSDFs are simply empirical. Phong's original glossy model integrates against solid angle $\mathrm{d}\sigma$ rather than projected solid angle, so written as a BRDF it carries an extra factor $1/\lvert\omega_i \cdot \mathbf{n}\rvert$; and implementations of the Cook–Torrance model have dropped its $\cos\theta_o$ factor to save a division, which breaks its symmetry (Section 5.1.2).
 
 **Radiance changes across a refractive interface.** When light enters a medium of higher refractive index, the same energy is squeezed into a narrower cone, so radiance must increase. For a beam hitting a patch $\mathrm{d}A$ from $\omega_i$ and refracted into $\omega_t$, conservation of energy gives
 
@@ -4766,7 +4346,7 @@ The principle of **detailed balance** says that in equilibrium every process and
 > $$\frac{f_s(\omega_i \to \omega_o)}{\eta_o^2} = \frac{f_s(\omega_o \to \omega_i)}{\eta_i^2},$$
 > where $\eta_i$ and $\eta_o$ are the refractive indices on the sides of $\omega_i$ and $\omega_o$.
 
-The BSDF is a property of the surface, so the result holds outside the enclosure too. It reduces to ordinary symmetry for reflection, and it covers diffuse transmitters such as frosted glass, not just perfect refraction. Veach also shows that the second law of thermodynamics alone is not enough to prove reciprocity: a mirror that rotates the reflected direction by 90° instead of 180° about the normal is not symmetric, yet in an isothermal enclosure, where incident radiance is uniform, no experiment can tell it from an ordinary mirror. Detailed balance supplies the missing information.
+The BSDF is a property of the surface, so the result holds outside the enclosure too. It reduces to ordinary symmetry for reflection, and it covers diffuse transmitters such as frosted glass, not just perfect refraction.
 
 **The adjoint BSDF of refraction.** From the theorem and $\eqref{eq:veach-refraction}$,
 
@@ -4829,7 +4409,7 @@ Using $\lvert\omega_i \cdot \mathbf{N}_g\rvert$ instead in the shading formula k
 
 2. <span id="ref-2"></span>Pharr, Matt, Wenzel Jakob, and Greg Humphreys. *Physically Based Rendering: From Theory to Implementation*. 4th ed., MIT Press, 2023. [https://www.pbr-book.org/4ed/contents](https://www.pbr-book.org/4ed/contents).
 
-3. <span id="ref-3"></span>Dodik, Ana, Marios Papas, Cengiz Öztireli, and Thomas Müller. *"Path Guiding Using Spatio-Directional Mixture Models."* *Computer Graphics Forum*, vol. 41, no. 1, pp. 172-189, 2022. [https://arxiv.org/abs/2006.01524](https://arxiv.org/abs/2006.01524).
+3. <span id="ref-3"></span>Dodik, Ana, Marios Papas, Cengiz Öztireli, and Thomas Müller. *"Path Guiding Using Spatio-Directional Mixture Models."* *Computer Graphics Forum*, vol. 41, no. 1, pp. 172-189, 2022. [https://arxiv.org/abs/2111.13094](https://arxiv.org/abs/2111.13094).
 
 4. <span id="ref-4"></span>Müller, Thomas, Markus Gross, and Jan Novák. *"Practical Path Guiding for Efficient Light-Transport Simulation."* *Computer Graphics Forum*, vol. 36, no. 4, pp. 91-100, 2017. Presented at EGSR 2017. [https://doi.org/10.1111/cgf.13227](https://doi.org/10.1111/cgf.13227).
 

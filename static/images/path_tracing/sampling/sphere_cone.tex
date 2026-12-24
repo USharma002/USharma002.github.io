@@ -1,0 +1,24 @@
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
+\begin{document}
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\fill[fillb] (0,0) -- (5.198,1.445) -- (5.198,-1.445) -- cycle; \filldraw[fill=ora!18, draw=gry, thick] (5.6,0) circle (1.5);
+\draw[thick] (5.198,1.445) -- (0,0) -- (5.198,-1.445); \draw[dim, thick] (0,0) -- (5.6,0) node[pos=.62, below, black] {$d$};
+\draw[ora, line width=2.2pt] (5.6,0) +(105.54:1.5) arc (105.54:254.46:1.5);
+\draw[thick] (5.6,0) -- (5.198,1.445) node[midway, right] {$r$}; \draw[dim, thick] (5.6,0) -- (5.198,-1.445); \draw[thick, shift={(5.198,1.445)}, rotate=15.54] (-.22,0) -- (-.22,-.22) -- (0,-.22);
+\draw[thick] (3,0) arc (0:15.54:3); \node at (7.8:3.45) {$\theta_{\max}$};
+\fill (0,0) circle (2pt) (5.6,0) circle (2pt); \node[left] at (0,0) {$\mathbf p$}; \node[right] at (5.6,0) {$\mathbf p_c$};
+\draw[ora, thin] (5.6-1.5-.03,-.3) -- (3.7,-1.55) node[below] {visible part};
+\end{tikzpicture}
+\end{document}

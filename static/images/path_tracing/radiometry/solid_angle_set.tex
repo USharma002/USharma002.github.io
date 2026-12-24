@@ -1,0 +1,25 @@
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
+\begin{document}
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\draw[dim] (2.1,0) arc[start angle=0, end angle=180, x radius=2.1, y radius=.65];
+\draw[gry, thick] (-2.1,0) arc[start angle=180, end angle=360, x radius=2.1, y radius=.65];
+\draw[thick] (0,0) circle (2.1);
+\filldraw[fill=blu!35, draw=blu, thick] (0.519,1.446) -- (0.485,1.408) -- (0.456,1.365) -- (0.433,1.317) -- (0.416,1.265) -- (0.405,1.210) -- (0.401,1.151) -- (0.403,1.091) -- (0.412,1.029) -- (0.427,0.967) -- (0.448,0.904) -- (0.475,0.842) -- (0.508,0.781) -- (0.547,0.722) -- (0.590,0.665) -- (0.637,0.612) -- (0.689,0.562) -- (0.743,0.517) -- (0.801,0.476) -- (0.861,0.441) -- (0.922,0.411) -- (0.983,0.387) -- (1.045,0.369) -- (1.107,0.358) -- (1.167,0.353) -- (1.225,0.355) -- (1.281,0.364) -- (1.333,0.379) -- (1.382,0.400) -- (1.427,0.427) -- (1.466,0.460) -- (1.501,0.498) -- (1.530,0.542) -- (1.553,0.589) -- (1.570,0.641) -- (1.581,0.697) -- (1.585,0.755) -- (1.583,0.815) -- (1.574,0.877) -- (1.559,0.939) -- (1.537,1.002) -- (1.510,1.064) -- (1.477,1.125) -- (1.439,1.184) -- (1.396,1.241) -- (1.348,1.294) -- (1.297,1.344) -- (1.242,1.389) -- (1.185,1.430) -- (1.125,1.465) -- (1.064,1.495) -- (1.002,1.519) -- (0.940,1.537) -- (0.879,1.548) -- (0.819,1.553) -- (0.761,1.551) -- (0.705,1.542) -- (0.652,1.528) -- (0.604,1.506) -- (0.559,1.479) -- cycle;
+\draw[ax] (0,0) -- (1.050,1.008); \node at (.6,.27) {$\omega$};
+\fill (0,0) circle (2pt); \node[below left] at (0,0) {$x$};
+\node[blu, right, align=left] at (2.35,1.4) {set of directions $D \subset \mathbb{S}^2$\\[2pt] solid angle $\sigma(D)$, in sr}; \draw[blu, thin] (1.62,1.22) -- (2.35,1.4);
+\node[right, align=left] at (2.35,-1.2) {unit sphere $\mathbb{S}^2$\\[2pt] $\sigma(\mathbb{S}^2) = 4\pi$ sr}; \draw[thin] (1.8,-1.08) -- (2.35,-1.2);
+\end{tikzpicture}
+\end{document}

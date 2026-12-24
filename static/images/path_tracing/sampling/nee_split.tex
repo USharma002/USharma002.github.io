@@ -1,0 +1,56 @@
+\documentclass[border=4pt, tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{libertine}
+\usepackage[libertine]{newtxmath}
+\usetikzlibrary{arrows.meta, calc}
+\definecolor{face}{HTML}{DEDBDB}
+\definecolor{edge}{HTML}{AFADAD}
+\definecolor{lampf}{HTML}{FFC933}
+\definecolor{lampe}{HTML}{D08A00}
+\definecolor{lobe}{HTML}{C9DFF0}
+\definecolor{nee}{HTML}{D9730D}
+\definecolor{bsdf}{HTML}{1565C0}
+\tikzset{
+  vtx/.style={circle, draw, line width=0.7pt, fill=white, inner sep=0pt, minimum size=5pt},
+  ray/.style={line width=1.1pt, -{Stealth[length=2.6mm, width=2mm]}, shorten >=2.6pt, shorten <=2.6pt},
+  thin ray/.style={line width=0.8pt, -{Stealth[length=2mm, width=1.5mm]}},
+  shadow/.style={nee, dashed},
+  lab/.style={font=\small},
+  sm/.style={font=\footnotesize}}
+\newcommand{\floor}[3]{
+  \draw[fill=face] (#1-#3,#2-.25) -- (#1-#3+.4,#2+.25) -- (#1+#3-.4,#2+.25) -- (#1+#3,#2-.25) -- cycle;
+  \draw[fill=edge] (#1-#3,#2-.25) rectangle (#1+#3,#2-.38);}
+\newcommand{\lamp}[3]{
+  \draw[fill=lampf] (#1-#3,#2+.2) -- (#1-#3+.3,#2-.2) -- (#1+#3-.3,#2-.2) -- (#1+#3,#2+.2) -- cycle;
+  \draw[fill=lampe] (#1-#3,#2+.2) rectangle (#1+#3,#2+.32);}
+\newcommand{\wall}[3]{
+  \draw[fill=face] (#1+.2,#2-#3) -- (#1-.2,#2-#3+.35) -- (#1-.2,#2+#3-.35) -- (#1+.2,#2+#3) -- cycle;
+  \draw[fill=edge] (#1+.2,#2-#3) rectangle (#1+.33,#2+#3);}
+\newcommand{\eye}[3]{\begin{scope}[shift={(#1,#2)}, rotate=#3]
+  \draw[fill=edge] (-.26,-.09) -- (0,-.2) -- (0,.2) -- (-.26,.09) -- cycle;
+  \draw[fill=face, rounded corners=1.2pt] (-.88,-.25) rectangle (-.24,.25);
+\end{scope}}
+\newcommand{\difflobe}[3]{\draw[fill=lobe, line width=.6pt] (#1,#2+#3) circle (#3);}
+\newcommand{\glosslobe}[5]{\draw[fill=lobe, line width=.6pt, shift={(#1,#2)}, rotate=#3] (#4,0) ellipse (#4 and #5);}
+\begin{document}
+\begin{tikzpicture}[line join=round]
+\floor{0}{0}{3.3}
+\wall{4.9}{1.3}{1.2}
+\lamp{0}{3.5}{1.3}
+\coordinate (Y) at (0,0); \coordinate (N) at (4.9,1.3); \coordinate (E) at (.35,3.5);
+\fill[nee!16] (Y) -- (-1.0,3.3) -- (1.0,3.3) -- cycle;
+\draw[bsdf, line width=2.6pt] (0:1.55) arc (0:71.8:1.55) (108.2:1.55) arc (108.2:180:1.55);
+\draw[nee, line width=2.6pt] (71.8:1.55) arc (71.8:108.2:1.55);
+\eye{-3.95}{2.4}{-31}
+\draw[ray] (-3.95,2.4) -- (Y);
+\draw[ray, shadow] (Y) -- (E);
+\draw[ray, bsdf] (Y) -- (N);
+\node[vtx] at (Y) {}; \node[vtx] at (N) {}; \node[vtx] at (E) {};
+\node[lab, below] at (0,-.42) {$y_i$};
+\node[lab, right] at (5.3,1.3) {$y_{i+1}$};
+\node[lab, above] at (0,3.86) {light};
+\node[lab, nee, align=left, anchor=west] at (1.35,2.85) {direct: sample a point\\on the light};
+\node[lab, bsdf, align=left, anchor=west] at (1.5,1.75) {indirect: sample\\the BSDF};
+\end{tikzpicture}
+\end{document}

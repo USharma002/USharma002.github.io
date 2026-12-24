@@ -1,0 +1,25 @@
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
+\begin{document}
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\fill[fillb] (0,0) -- (5.374,2.058) -- (6.657,0.942) -- cycle; \draw[gry] (5.374,2.058) -- (0,0) -- (6.657,0.942);
+\draw[dim, thick] (0,0) circle (1.4); \draw[blu, line width=3pt] (8.06:1.4) arc (8.06:20.95:1.4);
+\draw[dim, thick] (0,0) -- (6.016,1.500); \node[above] at (14.0:3.4) {$r$};
+\draw[ora, line width=2pt] (5.847,2.176) -- (6.184,0.824); \draw[line width=2pt] (5.374,2.058) -- (6.657,0.942);
+\draw[thick, ->] (6.016,1.500) -- +(229.0:1.5) node[below] {$N(y)$}; \draw[thick] (6.016,1.500) +(194.0:.95) arc (194.0:229.0:.95); \node at ($ (6.016,1.500) + (211.5:1.2) $) {$\theta$};
+\fill (0,0) circle (2pt) (6.016,1.500) circle (2pt); \node[below] at (0,-.05) {$x$}; \node[right=3pt] at (6.016,1.500) {$y$};
+\node[right] at (6.657,0.942) {$dA(y)$}; \node[ora, above right] at (5.847,2.176) {$dA\cos\theta$};
+\node[blu] at (1.75,1.35) {$d\sigma(\omega)$}; \draw[blu, thin] (1.7,1.1) -- (13:1.47); \node[gry, below] at (0,-1.45) {unit sphere};
+\end{tikzpicture}
+\end{document}
