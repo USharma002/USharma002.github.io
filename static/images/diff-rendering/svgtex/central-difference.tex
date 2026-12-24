@@ -1,51 +1,23 @@
-\documentclass[tikz, border=10pt]{standalone}
-\usetikzlibrary{calc}
-
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
 \begin{document}
-\begin{tikzpicture}[
-    scale=2.0,
-    important line/.style={thick},
-    dashed line/.style={dashed, thin, gray},
-    every node/.style={font=\small},
-    triangle fill/.style={fill=green, fill opacity=0.2}, % Translucent fill
-    triangle stroke/.style={green!60!black, thick}
-]
-    % Axes
-    \draw[->] (-0.2,0) -- (4,0) node[right] {$x$};
-    \draw[->] (0,-0.2) -- (0,3) node[above] {$f(x)$};
-
-    % Curve
-    \draw[important line, blue] plot[domain=0.5:3.5, samples=100] (\x, {0.15*\x*\x + 0.1*\x + 0.2});
-    
-    % Definitions
-    \def\xval{2.0}
-    \def\hval{1.0}
-    \def\xmhval{1.0}
-    \def\xphval{3.0}
-    \pgfmathsetmacro{\fxmh}{0.15*\xmhval*\xmhval + 0.1*\xmhval + 0.2}
-    \pgfmathsetmacro{\fxph}{0.15*\xphval*\xphval + 0.1*\xphval + 0.2}
-
-    \coordinate (P) at (\xmhval, \fxmh);
-    \coordinate (Q) at (\xphval, \fxmh);
-    \coordinate (R) at (\xphval, \fxph);
-
-    % Translucent Triangle
-    \fill[triangle fill] (P) -- (Q) -- (R) -- cycle;
-    \draw[triangle stroke] (P) -- (Q);
-    \draw[triangle stroke] (Q) -- (R);
-    \draw[triangle stroke, dashed] (R) -- (P);
-
-    % Adjusted Labels
-    \path (P) -- (Q) node[midway, below, green!60!black] {$2h$};
-    \path (Q) -- (R) node[midway, right, green!60!black] {$f(x+h) - f(x-h)$};
-    
-    % Moved slope text to the left and up
-    \node[green!60!black, anchor=south east, xshift=-0.1cm, yshift=0.1cm] at (R) {Slope: $\frac{f(x+h)-f(x-h)}{2h}$};
-
-    % Projections
-    \draw[dashed line] (\xmhval,0) node[below] {$x-h$} -- (P);
-    \draw[dashed line] (\xphval,0) node[below] {$x+h$} -- (R);
-    \draw[dashed line] (0,\fxmh) node[left] {$f(x-h)$} -- (P);
-    \draw[dashed line] (0,\fxph) node[left] {$f(x+h)$} -- (R);
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\draw[ax] (-.1,0) -- (5.7,0) node[right] {$x$}; \draw[ax] (0,-.1) -- (0,3.9) node[above] {$f(x)$};
+\draw[dim] (1.5,0) node[below, black] {$\mathstrut x-h$} -- (1.5,0.652);
+\draw[dim] (3.0,0) node[below, black] {$\mathstrut x$} -- (3.0,1.245);
+\draw[dim] (4.5,0) node[below, black] {$\mathstrut x+h$} -- (4.5,2.618);
+\draw[grn, very thick] (0.9750000000000001,0.309) -- (5.025,2.961);\draw[dashed, thick] (1.4249999999999998,0.269) -- (5.175000000000001,2.594) node[right] {$f^\prime(x)$};
+\draw[blu, very thick] (0.300,0.528) -- (0.383,0.531) -- (0.465,0.534) -- (0.548,0.538) -- (0.631,0.542) -- (0.713,0.548) -- (0.796,0.554) -- (0.878,0.561) -- (0.961,0.570) -- (1.044,0.579) -- (1.126,0.590) -- (1.209,0.601) -- (1.292,0.614) -- (1.374,0.628) -- (1.457,0.644) -- (1.539,0.661) -- (1.622,0.679) -- (1.705,0.699) -- (1.787,0.720) -- (1.870,0.743) -- (1.953,0.768) -- (2.035,0.794) -- (2.118,0.822) -- (2.200,0.852) -- (2.283,0.884) -- (2.366,0.917) -- (2.448,0.953) -- (2.531,0.991) -- (2.614,1.030) -- (2.696,1.072) -- (2.779,1.116) -- (2.861,1.162) -- (2.944,1.211) -- (3.027,1.262) -- (3.109,1.315) -- (3.192,1.371) -- (3.275,1.429) -- (3.357,1.489) -- (3.440,1.553) -- (3.522,1.618) -- (3.605,1.687) -- (3.688,1.758) -- (3.770,1.833) -- (3.853,1.910) -- (3.936,1.990) -- (4.018,2.072) -- (4.101,2.158) -- (4.183,2.247) -- (4.266,2.339) -- (4.349,2.435) -- (4.431,2.533) -- (4.514,2.635) -- (4.597,2.740) -- (4.679,2.849) -- (4.762,2.960) -- (4.844,3.076) -- (4.927,3.195) -- (5.010,3.317) -- (5.092,3.444) -- (5.175,3.574);\fill[grn] (1.5,0.652) circle (2.2pt);\fill[grn] (4.5,2.618) circle (2.2pt);\fill (3.0,1.245) circle (2.2pt);\node[grn, anchor=west] at (.35,3.35) {slope $=\dfrac{f(x+h)-f(x-h)}{2h}$};
 \end{tikzpicture}
 \end{document}

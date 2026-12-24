@@ -129,7 +129,7 @@ This blurring can produce inaccurate gradients when $f$ contains high-frequency 
 
 It is straightforward to apply finite differences to a renderer by generating the image once with the original parameter and once with the perturbed parameter. With a Monte Carlo renderer, though, the evaluation of $f$ is noisy, and if $f(x + h)$ and $f(x)$ are evaluated independently, the FD estimator needs an enormous number of samples to converge. Using **Common Random Numbers (CRN)** (seeding both evaluations with identical random number generator streams) resolves this: the Monte Carlo noise in $f(x+h)$ and $f(x)$ becomes strongly correlated, so a significant portion of the variance cancels out in the difference.
 
-Fundamentally, finite differences do not scale to functions with many input parameters due to the **curse of dimensionality**. For inverse rendering with a scene parameter vector $\mathbf{x} = (x_1, \dots, x_n)^T \in \mathbb{R}^n$ (such as meshes, textures, and volumes with millions of degrees of freedom), central differences would require rendering the image $2n$ times per gradient step ($f(x_1, \dots, x_i \pm h, \dots, x_n)$ for every parameter $i$). This is computationally impractical. An alternative is **Simultaneous Perturbation Stochastic Approximation (SPSA)**, which estimates high-dimensional gradients by randomly offsetting all parameters at once.
+Fundamentally, finite differences do not scale to functions with many input parameters: the number of evaluations grows linearly with the number of parameters. For inverse rendering with a scene parameter vector $\mathbf{x} = (x_1, \dots, x_n)^T \in \mathbb{R}^n$ (such as meshes, textures, and volumes with millions of degrees of freedom), central differences would require rendering the image $2n$ times per gradient step ($f(x_1, \dots, x_i \pm h, \dots, x_n)$ for every parameter $i$). This is computationally impractical. An alternative is **Simultaneous Perturbation Stochastic Approximation (SPSA)**, which estimates high-dimensional gradients by randomly offsetting all parameters at once.
 
 For $f: \mathbb{R}^n \to \mathbb{R}$, SPSA estimates the gradient vector using only **two function evaluations**, regardless of the dimension $n$:
 
@@ -306,12 +306,12 @@ The corresponding computation graph is shown in {{< figref "fig-auto-diff-graph"
 
 A key choice in AD algorithms is the *directionality* of the gradient computation. **Forward mode** starts at one input and carries its derivative toward the outputs. If the computation has a single differentiable input variable, but many outputs, it is efficient to evaluate gradients from the variable to the output in the forward direction. 
 
-Mathematically, the differentiation turns into a series of *Jacobian-vector products* (JVP). For a function $\mathbf{y}=f(\mathbf{x})$, forward-mode AD computes the output gradient $\delta_{\mathbf{y}}$ as the product of the Jacobian $\mathbf{J}_f$ with the input gradient $\delta_{\mathbf{x}}$:
+For a chosen input $x$, forward mode computes $\partial v/\partial x$ for every variable $v$ in the graph. For $\mathbf{y}=f(\mathbf{x})$, the derivatives of the outputs follow from those of the inputs through a *Jacobian-vector product* (JVP):
 $$
-\delta_{\mathbf{y}} = \mathbf{J}_f\delta_{\mathbf{x}}.
+\frac{\partial \mathbf{y}}{\partial x} = \mathbf{J}_f \frac{\partial \mathbf{x}}{\partial x}.
 $$
 
-Here and in the following, we use $\delta$ to denote vectors and scalars that are inputs and outputs of Jacobian products. To differentiate with respect to $x$, we first initialize a variable $\delta x = 1$ (and $\delta y = 0$) and then traverse the graph from left to right, in each step multiplying the derivative value by the stored edge weights. Every later $\delta v$ is computed alongside its ordinary primal value $v$.
+To differentiate with respect to $x$, we first set $\partial x/\partial x = 1$ and $\partial y/\partial x = 0$, and then traverse the graph from left to right, in each step multiplying the derivative value by the stored edge weights. Every later $\partial v/\partial x$ is computed alongside its ordinary primal value $v$.
 
 The interactive simulation below first computes the derivative of the output $e$ with respect to $x$, then repeats the sweep for $y$:
 
@@ -327,37 +327,37 @@ The interactive simulation below first computes the derivative of the output $e$
 - image: "/images/diff-rendering/svgtex/forward_ad/step-02svg.svg"
   description: |
     <div class="eq-stack">
-      Set $\delta x=1$ and $\delta y=0$ to start the derivative with respect to $x$.
+      Set $\partial x/\partial x=1$ and $\partial y/\partial x=0$ to start the derivative with respect to $x$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-03svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta a=\delta x \cdot 2 = 1(2)=2$.
+                $\displaystyle \frac{\partial a}{\partial x}=\frac{\partial x}{\partial x} \cdot 2 = 1(2)=2$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-04svg.svg"
   description: |
     <div class="eq-stack">
-      $\delta b=\delta a \cdot y+a \cdot \delta y=2(3)+4(0)=6$.
+      $\displaystyle \frac{\partial b}{\partial x}=\frac{\partial a}{\partial x} \cdot y+a \cdot \frac{\partial y}{\partial x}=2(3)+4(0)=6$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-05svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta c=\delta b \cdot \cos(b)=6\cos(12)\approx5.06$.
+                $\displaystyle \frac{\partial c}{\partial x}=\frac{\partial b}{\partial x} \cdot \cos(b)=6\cos(12)\approx5.06$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-06svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta d=\delta x \cdot 2x=1(4)=4$.
+                $\displaystyle \frac{\partial d}{\partial x}=\frac{\partial x}{\partial x} \cdot 2x=1(4)=4$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-07svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta e=\delta c \cdot d+c \cdot \delta d \approx 5.06(4)+(-0.54)(4)=18.11$.
+                $\displaystyle \frac{\partial e}{\partial x}=\frac{\partial c}{\partial x} \cdot d+c \cdot \frac{\partial d}{\partial x} \approx 5.06(4)+(-0.54)(4)=18.11$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-08svg.svg"
@@ -369,42 +369,42 @@ The interactive simulation below first computes the derivative of the output $e$
 - image: "/images/diff-rendering/svgtex/forward_ad/step-09svg.svg"
   description: |
     <div class="eq-stack">
-                Set $\delta x=0$ and $\delta y=1$ to start the derivative with respect to $y$.
+                Set $\partial x/\partial y=0$ and $\partial y/\partial y=1$ to start the derivative with respect to $y$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-10svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta a=\delta x \cdot 2=0$.
+                $\displaystyle \frac{\partial a}{\partial y}=\frac{\partial x}{\partial y} \cdot 2=0$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-11svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta b=\delta a \cdot y+a \cdot \delta y=0(3)+4(1)=4$.
+                $\displaystyle \frac{\partial b}{\partial y}=\frac{\partial a}{\partial y} \cdot y+a \cdot \frac{\partial y}{\partial y}=0(3)+4(1)=4$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-12svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta c=\delta b \cdot \cos(b)=4\cos(12)\approx3.38$.
+                $\displaystyle \frac{\partial c}{\partial y}=\frac{\partial b}{\partial y} \cdot \cos(b)=4\cos(12)\approx3.38$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-13svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta d=\delta x \cdot 2x=0$.
+                $\displaystyle \frac{\partial d}{\partial y}=\frac{\partial x}{\partial y} \cdot 2x=0$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/forward_ad/step-14svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta e=\delta c \cdot d+c \cdot \delta d=3.38(4)+0=13.50$.
+                $\displaystyle \frac{\partial e}{\partial y}=\frac{\partial c}{\partial y} \cdot d+c \cdot \frac{\partial d}{\partial y}=3.38(4)+0=13.50$.
     </div>
 
 {{< /step-slider >}}
 
-Each forward sweep gives the derivative with respect to one chosen input. At the end of a sweep, the variable $\delta e$ contains the derivative with respect to the seeded input ($\partial e/\partial x$ or $\partial e/\partial y$). Forward mode never explicitly computes and stores the full Jacobian $\mathbf{J}_f$ of the program, but its cost grows with the number of inputs because the graph must be traversed again for each one. 
+Each forward sweep gives the derivative with respect to one chosen input. At the end of a sweep, the output holds its derivative with respect to the seeded input, $\partial e/\partial x$ or $\partial e/\partial y$. Forward mode never explicitly computes and stores the full Jacobian $\mathbf{J}_f$ of the program, but its cost grows with the number of inputs because the graph must be traversed again for each one. 
 
 Forward-mode differentiation can be formalized by using *dual numbers*. Similar to a complex number, a dual number $a + \epsilon b$ stores a real part $a$ and a dual part $b$. The symbol $\epsilon$ satisfies $\epsilon^2 = 0$ and hence the product of two dual numbers is:
 $$
@@ -474,10 +474,15 @@ print("Result:", e)
 #### Reverse-mode Differentiation
 The solution to the forward-mode scaling limitation is to traverse the computation graph in *reverse* order. Given a sequence of operations, **reverse-mode** AD will start by evaluating the chain rule for the last operation and proceed toward the input of the algorithm.
 
-Mathematically, reverse-mode computation evaluates *vector-Jacobian products* (VJP) from the output end of the computation. For a function $f$, it evaluates:
+Reverse mode fixes one output $e$ and computes $\partial e/\partial v$ for every variable $v$ in the graph. This quantity is called the **adjoint** of $v$. For $\mathbf{y}=f(\mathbf{x})$, the adjoints of the inputs follow from those of the outputs through a *vector-Jacobian product* (VJP):
 $$
-\delta_{\mathbf{x}} = \mathbf{J}_f^T \delta_{\mathbf{y}}.
+\frac{\partial e}{\partial \mathbf{x}} = \mathbf{J}_f^T \frac{\partial e}{\partial \mathbf{y}},
 $$
+with the gradients written as column vectors. The rendering papers discussed later write $\delta\mathbf{y}$ for the adjoint of $\mathbf{y}$. For a single variable $v$, this is a sum over every node $w$ that uses $v$ directly:
+$$
+\frac{\partial e}{\partial v} = \sum_{w} \frac{\partial e}{\partial w}\,\frac{\partial w}{\partial v}.
+$$
+The first factor is already known from the previous step, and the second is the local derivative on the edge from $v$ to $w$.
 
 The advantage of this evaluation order is that the gradient computation no longer needs to be duplicated for each input variable. A single reverse traversal computes the gradients for all inputs that affect the chosen output, which is why reverse mode (also known as **backpropagation**) is effective for optimization problems with millions of parameters.
 
@@ -485,16 +490,16 @@ For the graph $a=2x$, $b=ay$, $c=\sin(b)$, $d=x^2$, and $e=dc$, the complete rev
 
 $$
 \begin{aligned}
-\delta e &= 1, \\
-\delta d &= \delta e \cdot c, & \delta c &= \delta e \cdot d, \\
-\delta b &= \delta c \cdot \cos(b), \\
-\delta a &= \delta b \cdot y, \\
-\delta x &= \delta d \cdot 2x + \delta a \cdot 2, \\
-\delta y &= \delta b \cdot a.
+\frac{\partial e}{\partial e} &= 1, \\[4pt]
+\frac{\partial e}{\partial d} &= c, \qquad \frac{\partial e}{\partial c} = d, \\[4pt]
+\frac{\partial e}{\partial b} &= \frac{\partial e}{\partial c}\,\frac{\partial c}{\partial b} = \frac{\partial e}{\partial c} \cdot \cos(b), \\[4pt]
+\frac{\partial e}{\partial a} &= \frac{\partial e}{\partial b}\,\frac{\partial b}{\partial a} = \frac{\partial e}{\partial b} \cdot y, \\[4pt]
+\frac{\partial e}{\partial y} &= \frac{\partial e}{\partial b}\,\frac{\partial b}{\partial y} = \frac{\partial e}{\partial b} \cdot a, \\[4pt]
+\frac{\partial e}{\partial x} &= \frac{\partial e}{\partial d}\,\frac{\partial d}{\partial x} + \frac{\partial e}{\partial a}\,\frac{\partial a}{\partial x} = \frac{\partial e}{\partial d} \cdot 2x + \frac{\partial e}{\partial a} \cdot 2.
 \end{aligned}
 $$
 
-The two terms in $\delta x$ are accumulated because $x$ reaches the output through both $a$ and $d$. Note that $\delta y$ is computed from $\delta b$, not $\delta a$: $y$ enters the graph only through $b = ay$, so its adjoint is $\delta b \cdot \partial b/\partial y = \delta b \cdot a$.
+$\partial e/\partial x$ has two terms because $x$ reaches $e$ through both $d$ and $a$. $\partial e/\partial y$ uses $\partial e/\partial b$, not $\partial e/\partial a$, because $y$ enters the graph only through $b = ay$.
 
 Reverse mode is generally more difficult to implement than forward mode. Since it propagates gradients *opposite* to the primal program's computation order, it requires storing some of the edge weights of the computation graph in memory to be able to run efficiently. 
 
@@ -512,31 +517,31 @@ If we naïvely implemented reverse-mode AD without storing any edge weights, eac
 - image: "/images/diff-rendering/svgtex/backward_ad/step-02svg.svg"
   description: |
     <div class="eq-stack">
-                Set the output gradient $\delta e=1$.
+                Set the output adjoint $\partial e/\partial e=1$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/backward_ad/step-03svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta c=\delta e \cdot d=4$ and $\delta d=\delta e \cdot c\approx-0.54$.
+                $\displaystyle \frac{\partial e}{\partial c}=d=4$ and $\displaystyle \frac{\partial e}{\partial d}=c\approx-0.54$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/backward_ad/step-04svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta b=\delta c \cdot \cos(b)=4\cos(12)\approx3.38$.
+                $\displaystyle \frac{\partial e}{\partial b}=\frac{\partial e}{\partial c} \cdot \cos(b)=4\cos(12)\approx3.38$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/backward_ad/step-05svg.svg"
   description: |
     <div class="eq-stack">
-                $\delta a=\delta b \cdot y\approx10.13$ and $\delta y=\delta b \cdot a\approx13.50$.
+                $\displaystyle \frac{\partial e}{\partial a}=\frac{\partial e}{\partial b} \cdot y\approx10.13$ and $\displaystyle \frac{\partial e}{\partial y}=\frac{\partial e}{\partial b} \cdot a\approx13.50$.
     </div>
 
 - image: "/images/diff-rendering/svgtex/backward_ad/step-06svg.svg"
   description: |
     <div class="eq-stack">
-                Since $x$ affects both $a=2x$ and $d=x^2$, add both contributions: $\delta x=\delta d \cdot 2x + \delta a \cdot 2\approx18.11$.
+                Since $x$ affects both $a=2x$ and $d=x^2$, add both contributions: $\displaystyle \frac{\partial e}{\partial x}=\frac{\partial e}{\partial d} \cdot 2x + \frac{\partial e}{\partial a} \cdot 2\approx18.11$.
     </div>
 
 {{< /step-slider >}}
@@ -1291,11 +1296,7 @@ which can also be approximated with Monte Carlo sampling.
 >
 > </details>
 
-<div class="paper-fig-row">
-    {{< figure src="/images/diff-rendering/triangles/1_forward_render.png" caption="Forward Render Output" id="fig-triangle-forward" width="100%">}}
-    {{< figure src="/images/diff-rendering/triangles/2_positive_gradient.png" caption="Positive Gradients" id="fig-triangle-pos" width="100%" >}}
-    {{< figure src="/images/diff-rendering/triangles/3_negative_gradient.png" caption="Negative Gradients" id="fig-triangle-neg" width="100%" >}}
-</div>
+{{< figure src="/images/diff-rendering/triangles/triangle_gradients.png" id="fig-triangle-gradients" caption="Forward render and its screen-space derivatives $\partial I/\partial x$ and $\partial I/\partial y$ (mean over RGB; red is positive, blue is negative)." width="100%" >}}
 
 While explicitly finding and sampling edges works well for 2D triangles, doing this for complex 3D meshes with secondary bounces such as shadows and reflections is much harder. We now turn to estimators designed for full Monte Carlo light transport.
 
@@ -2479,7 +2480,7 @@ $$
 \end{aligned}
 $$
 
-The term $L_d$ stands for the radiance difference between foreground and background $L_d(\mathbf{x}_b, \boldsymbol{\omega}) = L_o(\mathbf{x}_b, \boldsymbol{\omega}) - L_i(\mathbf{x}_b, -\boldsymbol{\omega})$. In the perimeter term (top integral), $\phi$ is the angle between $\boldsymbol{\omega}$ and the boundary tangent $\mathbf{t}_b$. In the interior term, the angle $\phi \in \mathcal{S}^1$ parameterizes all relevant quantities over tangential directions at the surface position $\mathbf{x}_b$, and $\kappa(\phi)$ denotes the normal curvature. 
+The term $L_d$ stands for the radiance difference between foreground and background $L_d(\mathbf{x}_b, \boldsymbol{\omega}) = L_o(\mathbf{x}_b, \boldsymbol{\omega}) - L_i(\mathbf{x}_b, -\boldsymbol{\omega})$. In the perimeter term (top integral), $\phi$ is the angle between $\boldsymbol{\omega}$ and the boundary tangent $\mathbf{t}_b$. The boundary normal $\mathbf{n}_b$ there is chosen perpendicular to the ray, along $\mathbf{t}_b \times \boldsymbol{\omega}$ (supplemental material of [[5]](#ref-5)). In the interior term, the angle $\phi \in \mathcal{S}^1$ parameterizes all relevant quantities over tangential directions at the surface position $\mathbf{x}_b$, and $\kappa(\phi)$ denotes the normal curvature. 
 
 {{< figure src="/images/diff-rendering/projective_sampling/formulation.svg" id="fig-projective-formulation" caption="**Formulations and terms of the boundary integral.** Visibility-related derivatives arise from the perimeter (e.g., discrete edges of a triangle mesh) and the interior of shapes (e.g. the surface of an ellipsoid). Path-space methods compute an integral over tangential path segments to account for them. Decomposing the integration domain (blue and orange sets) reveals different formulations: **(a)** For the perimeter component, one can integrate over source points $\mathbf{x}_a \in \mathcal{A}$ and the “shadow” $\mathbf{x}_c \in \mathcal{B}_i(\mathbf{x}_a)$ cast by a discrete edge $i$. **(b)** This also generalizes to the interior, but parameterizing and sampling the projected boundary $\mathcal{B}(\mathbf{x}_a)$ is difficult in general. **(c)** The local formulation instead evaluates a spherical integral at boundaries $\mathbf{x}_b \in \partial\mathcal{A}$ without explicit consideration of the neighboring vertices $\mathbf{x}_a$ and $\mathbf{x}_c$. **(d)** The interior can be handled analogously but requires a different partition into an integral over surface positions (orange) and tangential directions (blue). Zhang et al. propose a new local boundary integral that accounts for this component. (Image by Zhang et al. [[5]](#ref-5))" width="100%" >}}
 
@@ -2750,7 +2751,7 @@ $$
 $$
 
 
-> **Note on Static Visibility Boundaries:** Nimier-David et al. [[7]](#ref-7) never actually write down the boundary term above, the general, boundary-aware equation is the full framework of Zhang et al. [[14]](#ref-14) (published shortly before RB, which explicitly adopts a subset of it and refers to Zhang et al. for the complete set of terms), not something the RB paper derives and then discards. The RB paper's own derivation assumes static geometry from the outset ($\partial_{\boldsymbol{\pi}} \boldsymbol{\omega}_i = \mathbf{0}$), so for them <b>the Boundary Integral is simply absent</b>, leaving Direct Emission, Diff. Scattering, and Material Emission. The paper is explicit that this is a limitation of its prototype rather than something it resolves: visibility-related gradients are left to future work, pointing at Li et al. [[10]](#ref-10) and Loubet et al. [[11]](#ref-11) as compatible options (Section 3.6 of the paper).
+> **Note on Static Visibility Boundaries:** Nimier-David et al. [[7]](#ref-7) never actually write down the boundary term above, the general, boundary-aware equation is the full framework of Zhang et al. [[14]](#ref-14) (published shortly before RB, which explicitly adopts a subset of it and refers to Zhang et al. for the complete set of terms), not something the RB paper derives and then discards. The RB paper's implementation targets shading and emission parameters and does not support visibility-related gradients, so for them <b>the Boundary Integral is simply absent</b>, leaving Direct Emission, Diff. Scattering, and Material Emission. The paper is explicit that this is a limitation of its prototype rather than something it resolves: visibility-related gradients are left to future work, pointing at Li et al. [[10]](#ref-10) and Loubet et al. [[11]](#ref-11) as compatible options (Section 3.6 of the paper).
 
 Grouping the non-scattering gradient source terms into the **Differential Emission** term $Q(\mathbf{x}, \boldsymbol{\omega}_o)$:
 
@@ -2792,7 +2793,7 @@ $$
 \mathbf{J}_f^T \delta\mathbf{y} = \langle A_e, \mathcal{G}\mathcal{S} Q \rangle .
 $$
 
-For reciprocal, energy-conserving BSDFs, Veach [1997] established that the propagation operator $\mathcal{G}$, the scattering operator $\mathcal{K}$, and the *composite* transport operator $\mathcal{G}\mathcal{S}$ are self-adjoint under the ray-space measure: $\mathcal{G}^\ast = \mathcal{G}$, $\mathcal{K}^\ast = \mathcal{K}$, and $(\mathcal{G}\mathcal{S})^\ast = \mathcal{G}\mathcal{S}$. Note that $\mathcal{S}$ alone is not generally self-adjoint because $\mathcal{K}$ and $\mathcal{G}$ do not commute ($\mathcal{S}^\ast = (\mathcal{I}-\mathcal{K}\mathcal{G})^{-\ast} = (\mathcal{I}-\mathcal{G}\mathcal{K})^{-1} \ne \mathcal{S}$). However, the composite operator expands as $\mathcal{G}\mathcal{S} = \sum_k (\mathcal{G}\mathcal{K})^k \mathcal{G}$, which inherits self-adjointness directly from the individual symmetry of $\mathcal{G}$ and $\mathcal{K}$.
+For reciprocal, energy-conserving BSDFs, Veach [[18]](#ref-18) established that the propagation operator $\mathcal{G}$, the scattering operator $\mathcal{K}$, and the *composite* transport operator $\mathcal{G}\mathcal{S}$ are self-adjoint under the ray-space measure: $\mathcal{G}^\ast = \mathcal{G}$, $\mathcal{K}^\ast = \mathcal{K}$, and $(\mathcal{G}\mathcal{S})^\ast = \mathcal{G}\mathcal{S}$. Note that $\mathcal{S}$ alone is not generally self-adjoint because $\mathcal{K}$ and $\mathcal{G}$ do not commute ($\mathcal{S}^\ast = (\mathcal{I}-\mathcal{K}\mathcal{G})^{-\ast} = (\mathcal{I}-\mathcal{G}\mathcal{K})^{-1} \ne \mathcal{S}$). However, the composite operator expands as $\mathcal{G}\mathcal{S} = \sum_k (\mathcal{G}\mathcal{K})^k \mathcal{G}$, which inherits self-adjointness directly from the individual symmetry of $\mathcal{G}$ and $\mathcal{K}$.
 
 Using the self-adjointness of $\mathcal{G}\mathcal{S}$, the inner product shifts from forward differential emission to backward adjoint transport:
 
@@ -3294,12 +3295,12 @@ class PRBPathTracer:
 </details>
 </blockquote>
 
-> **Note on seeding.** The class above only implements the replay mechanics. For an unbiased gradient, `dL` must come from an independently seeded primal render: PRB always performs three rendering steps (PRB, Sec. 4.2). First, an ordinary primal image is rendered with a seed that de-correlates it from the next two steps; it is used to evaluate the loss and produce the adjoint image `dL`. Second, `sample_path` is run with a fresh seed $s$ to record each path's $L$ (the replay-prep pass). Third, `sample_adjoint` replays the same seed $s$. If `dL` is computed from the image returned by the same `sample_path` call that is later replayed, the adjoint image and the replayed derivative estimate share their Monte Carlo samples, so they are correlated and $\mathbb{E}[XY] \neq \mathbb{E}[X]\,\mathbb{E}[Y]$, which biases the gradient (RB, Sec. 3.2; Azinović et al. 2019).
+> **Note on seeding.** The class above only implements the replay mechanics. For an unbiased gradient, `dL` must come from an independently seeded primal render: PRB always performs three rendering steps (PRB, Sec. 4.2). First, an ordinary primal image is rendered with a seed that de-correlates it from the next two steps; it is used to evaluate the loss and produce the adjoint image `dL`. Second, `sample_path` is run with a fresh seed $s$ to record each path's $L$ (the replay-prep pass). Third, `sample_adjoint` replays the same seed $s$. If `dL` is computed from the image returned by the same `sample_path` call that is later replayed, the adjoint image and the replayed derivative estimate share their Monte Carlo samples, so they are correlated and $\mathbb{E}[XY] \neq \mathbb{E}[X]\,\mathbb{E}[Y]$, which biases the gradient (RB, Sec. 3.2; Azinović et al. [[19]](#ref-19)).
 
 
 **Sanity check against finite differences.** A good habit with any adjoint implementation is to compare it against finite differences on a parameter where both should agree. Albedo is such a parameter: changing it does not move any visibility boundary, so the detached PRB estimator has no missing boundary term. In {{< figref "fig-prb-vs-fd-albedo" >}}, the PRB gradient image from the implementation above reproduces the structure and magnitude (both peak at roughly 8–9) of the finite-difference image. PRB gets it from a single primal and adjoint pass, while FD needs an extra render for every parameter.
 
-{{< figure src="/images/diff-rendering/prb_vs_fd_albedo_gradient.png" id="fig-prb-vs-fd-albedo" caption="Albedo gradient of the teapot scene: finite differences ($h = 0.1$) vs. Path Replay Backpropagation, both computed with the Nabla renderer. Albedo does not affect visibility, so the two should agree." width="100%" >}}
+{{< figure src="/images/diff-rendering/prb_vs_fd_albedo_gradient.png" id="fig-prb-vs-fd-albedo" caption="Albedo gradient of the teapot scene: finite differences ($h = 0.1$) vs. Path Replay Backpropagation, both computed with the Nabla renderer. Albedo does not affect visibility, so the two should agree. FD and PRB share one color scale; the last panel is their difference." width="100%" >}}
 
 For a geometric parameter such as a translation, the same comparison would *not* agree. Detached PRB only estimates the interior term, and the silhouette and shadow-boundary contributions visible in the FD translation gradient earlier have to come from one of the boundary estimators of the previous section.
 
@@ -3327,7 +3328,7 @@ $$
 
 There are three architectural ways to evaluate this chain-rule expression:
 1. **Conventional Reverse-Mode AD:** Store all intermediate activations $(L_k, \beta_k)$ in memory and backpropagate in reverse order (requiring $\mathcal{O}(D)$ memory).
-2. **Primal Program Inversion (Reversible Computing):** Invert the entire forward computation to re-evaluate states during the backward pass (as in Reversible Residual Networks [Gomez et al. 2017]).
+2. **Primal Program Inversion (Reversible Computing):** Invert the entire forward computation to re-evaluate states during the backward pass (as in Reversible Residual Networks [[20]](#ref-20)).
 3. **Local Jacobian Inversion (PRB):** Rather than inverting the primal program, invert the low-dimensional *local Jacobian matrix* $J_h$ relating adjacent loop states.
 
 For the transition function $h$, the single-step Jacobian is:
@@ -3450,7 +3451,7 @@ Attached sampling may also turn a static discontinuity into one that moves with 
 
 #### Differentiable Delta Tracking (Volumetric Rendering)
 
-Path replay backpropagation is especially crucial for volumetric transport in participating media (e.g., clouds, smoke, tissue), where paths easily reach thousands of scattering interactions. 
+Path replay backpropagation is especially crucial for volumetric transport in participating media (e.g., clouds, smoke, tissue), where paths easily reach thousands of scattering interactions (Vicini et al. [[13]](#ref-13), Section 4.4). 
 
 The $\mathcal{O}(D^2)$ complexity of standard Radiative Backpropagation is computationally prohibitive for these deep volumes. Furthermore, unbiased null-collision methods (like **delta tracking**) introduce discrete random decisions regarding real vs. fictitious collisions. By applying PRB to the volumetric radiative transfer equation, PRB isolates gradients with respect to the continuous absorption and scattering coefficients, ignoring the discontinuous sampling decisions. This unlocks unbiased volumetric derivatives in strictly linear time.
 
@@ -3523,3 +3524,9 @@ For those interested in exploring state-of-the-art developments and modern inver
 16. <span id="ref-16"></span>Belongie, Serge. *“Rodrigues' Rotation Formula.”* *MathWorld--A Wolfram Web Resource*, 2019. [https://mathworld.wolfram.com/RodriguesRotationFormula.html](https://mathworld.wolfram.com/RodriguesRotationFormula.html).
 
 17. <span id="ref-17"></span>Yan, Kai, Christoph Lassner, Brian Budge, Zhao Dong, and Shuang Zhao. *“Efficient Estimation of Boundary Integrals for Path-Space Differentiable Rendering.”* *ACM Transactions on Graphics (TOG)*, 41(4), 2022.
+
+18. <span id="ref-18"></span>Veach, Eric. *“Robust Monte Carlo Methods for Light Transport Simulation.”* *PhD Dissertation, Stanford University*, 1997.
+
+19. <span id="ref-19"></span>Azinović, Dejan, Tzu-Mao Li, Anton Kaplanyan, and Matthias Nießner. *“Inverse Path Tracing for Joint Material and Lighting Estimation.”* *Proceedings of Computer Vision and Pattern Recognition (CVPR)*, IEEE, 2019.
+
+20. <span id="ref-20"></span>Gomez, Aidan N., Mengye Ren, Raquel Urtasun, and Roger B. Grosse. *“The Reversible Residual Network: Backpropagation Without Storing Activations.”* *NIPS*, 2017.

@@ -1,95 +1,18 @@
-\documentclass[tikz, border=20pt]{standalone}
-\usepackage{amsmath}
-
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
 \begin{document}
-\begin{tikzpicture}[x=0.75cm, y=0.75cm]
-
-    % ==========================================
-    % MACRO: Define coordinates for the shapes
-    % ==========================================
-    \def\setcoords{
-        \coordinate (RedL) at (0, 1.2);
-        \coordinate (RedR) at (5, 3.2);
-        \coordinate (SolidTop) at (2.5, 5);
-        \coordinate (SolidBot) at (3.2, 2.48);
-    }
-
-    % ==========================================
-    % PANEL 1: FULL PIXEL (The Total Integral)
-    % ==========================================
-    \begin{scope}[shift={(0,0)}]
-        \setcoords
-        \begin{scope}
-            \clip (0,0) rectangle (5,5);
-            % Bottom Region (Red)
-            \fill[top color=red!40!white, bottom color=red!60!black!70]
-                (0,0) -- (5,0) -- (RedR) -- (RedL) -- cycle;
-            % Top Right Region (Blue)
-            \fill[top color=blue!50!cyan, bottom color=blue!70!cyan!50!black]
-                (SolidTop) -- (5,5) -- (5,3.2) -- (SolidBot) -- cycle;
-        \end{scope}
-        
-        % Thick black border for the pixel
-        \draw[line width=2.5pt, black] (0,0) rectangle (5,5);
-        
-        % Math Label
-        \node[yshift=-1.2cm] at (2.5, 0) {$\displaystyle \iint f(x,y)\; dx\;dy$};
-    \end{scope}
-
-    % Math Operator
-    \node at (6.25, 2.5) {\Huge $=$};
-
-    % ==========================================
-    % PANEL 2: FIRST TRIANGLE (Red Highlight)
-    % ==========================================
-    \begin{scope}[shift={(7.5,0)}]
-        \setcoords
-        \begin{scope}
-            \clip (0,0) rectangle (5,5);
-            % Fill only Red
-            \fill[top color=red!40!white, bottom color=red!60!black!70]
-                (0,0) -- (5,0) -- (RedR) -- (RedL) -- cycle;
-        \end{scope}
-        
-        % Dashed boundaries to show the partition context
-        \draw[gray, thick, dashed] (RedL) -- (RedR);
-        \draw[gray, thick, dashed] (SolidTop) -- (SolidBot);
-
-        % Thick black border
-        \draw[line width=2.5pt, black] (0,0) rectangle (5,5);
-        
-        % Math Label
-        \node[yshift=-1.2cm] at (2.5, 0) {$\displaystyle \iint \theta(\alpha_1(x,y))\,f_1(x,y)\; dx\;dy$};
-    \end{scope}
-
-    % Math Operator
-    \node at (13.75, 2.5) {\Huge $+$};
-
-    % ==========================================
-    % PANEL 3: SECOND TRIANGLE (Blue Highlight)
-    % ==========================================
-    \begin{scope}[shift={(15,0)}]
-        \setcoords
-        \begin{scope}
-            \clip (0,0) rectangle (5,5);
-            % Fill only Blue
-            \fill[top color=blue!50!cyan, bottom color=blue!70!cyan!50!black]
-                (SolidTop) -- (5,5) -- (5,3.2) -- (SolidBot) -- cycle;
-        \end{scope}
-        
-        % Dashed boundaries to show the partition context
-        \draw[gray, thick, dashed] (RedL) -- (RedR);
-        \draw[gray, thick, dashed] (SolidTop) -- (SolidBot);
-
-        % Thick black border
-        \draw[line width=2.5pt, black] (0,0) rectangle (5,5);
-        
-        % Math Label
-        \node[yshift=-1.2cm] at (2.5, 0) {$\displaystyle \iint \theta(\alpha_2(x,y))\,f_2(x,y)\; dx\;dy$};
-    \end{scope}
-
-    % Math Operator (To represent the remaining empty white region)
-    \node at (21.25, 2.5) {\Huge $+\ \dots$};
-
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\begin{scope}[shift={(0,0)}, scale=.6]\fill[red!30] (0,0) -- (5,0) -- (5,3.2) -- (0,1.2) -- cycle; \node at (2.9,1) {$f_1$};\fill[blu!35] (2.5,5) -- (5,5) -- (5,3.2) -- (3.2,2.48) -- cycle; \node at (4.1,3.9) {$f_2$};\draw[thick] (0,1.2) -- (5,3.2) (3.2,2.48) -- (2.5,5); \node at (1.3,3.4) {$f_3$};\draw[thick] (0,0) rectangle (5,5);\end{scope}\node[below] at (1.5,-.15) {$\displaystyle \iint f\,dx\,dy$};\node at (3.55,1.5) {\Large $=$};\begin{scope}[shift={(4.1,0)}, scale=.6]\fill[red!30] (0,0) -- (5,0) -- (5,3.2) -- (0,1.2) -- cycle; \node at (2.9,1) {$f_1$};\draw[dim] (0,1.2) -- (5,3.2) (3.2,2.48) -- (2.5,5);\draw[thick] (0,0) rectangle (5,5);\end{scope}\node[below] at (5.6,-.15) {$\displaystyle \iint \theta(\alpha_1)\,f_1\,dx\,dy$};\node at (7.6499999999999995,1.5) {\Large $+$};\begin{scope}[shift={(8.2,0)}, scale=.6]\fill[blu!35] (2.5,5) -- (5,5) -- (5,3.2) -- (3.2,2.48) -- cycle; \node at (4.1,3.9) {$f_2$};\draw[dim] (0,1.2) -- (5,3.2) (3.2,2.48) -- (2.5,5);\draw[thick] (0,0) rectangle (5,5);\end{scope}\node[below] at (9.7,-.15) {$\displaystyle \iint \theta(\alpha_2)\,f_2\,dx\,dy$};\node at (12.1,1.5) {\Large $+\ \cdots$};
 \end{tikzpicture}
 \end{document}

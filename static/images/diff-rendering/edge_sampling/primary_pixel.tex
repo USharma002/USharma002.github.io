@@ -1,94 +1,32 @@
-\documentclass[tikz, border=15pt]{standalone}
-\usepackage{amsmath}
-\usepackage{amsfonts}
-\usetikzlibrary{calc, arrows.meta, positioning, decorations.pathreplacing}
-
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
 \begin{document}
-
-\begin{tikzpicture}[x=1cm, y=1cm, >=Stealth]
-
-    % ==========================================
-    % 1. LEFT SIDE: Full Image / Sensor Grid
-    % ==========================================
-    \node[anchor=south, font=\bfseries] at (1.5, 3.2) {Image Plane};
-    
-    % Draw the grid of pixels
-    \draw[step=1cm, gray!50, thin] (0,0) grid (3,3);
-    \draw[thick] (0,0) rectangle (3,3);
-
-    % Highlight a single pixel being integrated
-    \fill[blue!15] (1,1) rectangle (2,2);
-    \draw[blue, thick] (1,1) rectangle (2,2);
-    \node[font=\footnotesize, text=blue!80!black] at (1.5, 1.5) {Pixel};
-
-    % ==========================================
-    % 2. ZOOM EFFECT LINES
-    % ==========================================
-    \draw[dashed, blue, thick] (2,2) -- (5, 4.5);
-    \draw[dashed, blue, thick] (2,1) -- (5, -0.5);
-    \draw[dashed, blue!50, thin] (1,2) -- (5, 4.5);
-    \draw[dashed, blue!50, thin] (1,1) -- (5, -0.5);
-
-    % ==========================================
-    % 3. RIGHT SIDE: Zoomed-in Pixel Space
-    % ==========================================
-    \begin{scope}[shift={(5,-0.5)}]
-        
-        % Base pixel background
-        \fill[blue!2] (0,0) rectangle (5,5);
-
-        % Foreground / Background split representing the visibility discontinuity
-        \begin{scope}
-            \clip (0,0) rectangle (5,5);
-            % Background (e.g., scene behind object)
-            \fill[gray!10] (0,0) rectangle (5,5);
-            % Object (Foreground geometry occluding the background)
-            \fill[orange!15] (-1,-1) -- (-1, 2) to[out=10, in=200] (6, 3.5) -- (6,-1) -- cycle;
-        \end{scope}
-
-        % % Draw the zoomed pixel boundary
-        % \draw[blue, thick] (0,0) rectangle (5,5);
-        % \node[anchor=south, font=\bfseries] at (2.5, 5.2) {Pixel Integral: $I = \iint k(x, y) L(x, y) \, dx \, dy$};
-
-        % ==========================================
-        % 4. THE SILHOUETTE EDGE (Dirac Delta Boundary)
-        % ==========================================
-        \draw[red, ultra thick] (-0.2, 2) to[out=10, in=200] (5.2, 3.5);
-        \node[red!80!black, font=\bfseries, rotate=14] at (3.5, 3.25) {Silhouette Edge};
-
-        % Arrow representing edge velocity / derivative (Li et al. explicit sampling)
-        \draw[->, red, ultra thick] (2.5, 2.65) -- (2.2, 3.8) 
-            node[above, font=\footnotesize, align=center] {Edge Motion\\(Boundary Term)};
-
-        % ==========================================
-        % 5. THE CONTINUOUS AREA ELEMENT (dx, dy)
-        % ==========================================
-        \begin{scope}[shift={(3.2, 0.6)}]
-            % Area element box
-            \fill[blue!30] (0,0) rectangle (1.2, 0.9);
-            \draw[blue!80!black, thick] (0,0) rectangle (1.2, 0.9);
-
-            % Center point of the sample
-            % \fill[black] (0.6, 0.45) circle (1.5pt);
-            % \node[anchor=south, font=\footnotesize] at (0.6, 0.45) {$(x,y)$};
-
-            % Dimensions dx and dy with arrows
-            \draw[<->] (0, -0.2) -- (1.2, -0.2) node[midway, below, font=\footnotesize] {$dx$};
-            \draw[<->] (-0.2, 0) -- (-0.2, 0.9) node[midway, left, font=\footnotesize] {$dy$};
-
-            % Callout mapping back to f(x,y)
-            \node[anchor=north, font=\footnotesize, align=center, text=blue!80!black] 
-                at (0.6, -0.6) {Interior Sample\\$f(x,y)$};
-        \end{scope}
-
-        % ==========================================
-        % 6. LOCAL AXES
-        % ==========================================
-        \draw[->, thick, gray!80!black] (-0.5, 0) -- (5.5, 0) node[right] {$x$};
-        \draw[->, thick, gray!80!black] (0, -0.5) -- (0, 5.5) node[above] {$y$};
-
-    \end{scope}
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\draw[gray!60] (0,0) grid (3,3); \draw[thick] (0,0) rectangle (3,3); \node[above] at (1.5,3) {image plane};
+\filldraw[fill=fillb, draw=blu, thick] (1,1) rectangle (2,2); \node[blu] at (1.5,1.5) {pixel};
+\draw[blu, dashed] (2,2) -- (5,3.9) (2,1) -- (5,-.9);
+\begin{scope}[shift={(5,-.9)}]
+\fill[gray!18] (0,0) rectangle (4.8,4.8); \fill[orange!22] (0,0) -- (4.8,0) -- (4.8,3.2) -- (0,1.6) -- cycle;
+\draw[blu, thick] (0,0) rectangle (4.8,4.8);
+\draw[red, dashed, thick] (0,2.35) -- (4.8,3.95);
+\draw[red, very thick] (0,1.6) -- (4.8,3.2);
+\draw[red, very thick, ->] (1.8,2.2) -- +(-.24,.71);
+\node[red, anchor=west] at (.2,4.4) {boundary term:}; \node[red, anchor=west] at (.2,3.9) {edge moves with $\pi$};
+\filldraw[fill=blu!35, draw=blu, thick] (3.2,.8) rectangle (3.9,1.5);
+\node[below, blu] at (3.55,.8) {$dx$}; \node[left, blu] at (3.2,1.15) {$dy$};
+\node[blu, anchor=east] at (2.55,1.15) {sample $f(x,y)$:}; \node[blu, anchor=east] at (2.55,.68) {interior term};
+\end{scope}
 
 \end{tikzpicture}
-
 \end{document}

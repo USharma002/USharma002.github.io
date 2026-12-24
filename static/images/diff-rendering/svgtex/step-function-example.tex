@@ -1,27 +1,32 @@
-\documentclass[border=10pt, tikz]{standalone}
-\usetikzlibrary{arrows.meta}
-
-\definecolor{curveblue}{HTML}{B2D7EA} % Filling
-\definecolor{jumpred}{HTML}{E97AB1}   % Vertical jump line
-\definecolor{textdark}{HTML}{222222}
-
+\documentclass[tikz, border=6pt, dvisvgm]{standalone}
+\usepackage{amsmath, amssymb}
+\usetikzlibrary{arrows.meta, calc, patterns, decorations.pathreplacing}
+\definecolor{fillb}{HTML}{D6E8F5}
+\definecolor{blu}{HTML}{1F77B4}
+\definecolor{ora}{HTML}{E07B00}
+\definecolor{red}{HTML}{D62728}
+\definecolor{grn}{HTML}{2C8C2C}
+\definecolor{int}{HTML}{00B39A}
+\definecolor{bdb}{HTML}{4FACFE}
+\definecolor{bda}{HTML}{FF6B6B}
+\definecolor{gry}{HTML}{808080}
 \begin{document}
-\begin{tikzpicture}[font=\sffamily, >=Stealth]
-
-    % Area Filling
-    \fill[curveblue] (0,0) -- (0,1.5) -- (2.5, 1.5) -- (2.5, 0.7) -- (5, 0.7) -- (5,0) -- cycle;
-    
-    % Axes
-    \draw[line width=2pt, ->, textdark] (0,0) -- (6,0) node[right, scale=1.5] {x};
-    \draw[line width=2pt, ->, textdark] (0,0) -- (0,3.5) node[above, scale=1.5] {y};
-    
-    % Step Function Outline
-    \draw[line width=2.5pt, textdark] (0,1.5) -- (2.5,1.5);
-    \draw[line width=2.5pt, textdark] (2.5, 0.7) -- (5, 0.7) -- (5,0);
-    
-    % Highlighted Jump at p
-    \draw[jumpred, line width=2.5pt] (2.5, 0.7) -- (2.5, 1.5) 
-        node[above, textdark, scale=1.5, yshift=2pt] {p};
+\begin{tikzpicture}[>={Latex[length=2.4mm, width=1.7mm]}, line cap=round, line join=round,
+  ax/.style={thick, ->}, dim/.style={gry, dashed}, every node/.style={inner sep=2.5pt}]
+\begin{scope}[xscale=6.5, yscale=3]
+\fill[fillb] (0,0) rectangle (.55,1); \fill[fillb] (.55,0) rectangle (1,.5);
+\fill[ora!45] (.55,.5) rectangle (.65,1); \draw[ora, dashed, thick] (.55,1) -- (.65,1) -- (.65,.5);
+\draw[dim] (.55,0) -- (.55,.5); \draw[dim] (0,.5) -- (.55,.5);
+\draw[ax] (-.02,0) -- (1.12,0) node[right] {$x$}; \draw[ax] (0,-.04) -- (0,1.25) node[above] {$f(x,\pi)$};
+\draw[blu, very thick] (0,1) -- (.55,1) (.55,.5) -- (1,.5);
+\draw[ora, very thick] (.55,.5) -- (.55,1);
+\node[left] at (0,1) {$1$}; \node[left] at (0,.5) {$0.5$}; \node[below] at (0,-.03) {$0$}; \node[below] at (1,-.03) {$1$}; \node[below] at (.55,-.03) {$\pi$};
+\draw (1,.02) -- (1,-.02);
+\draw[ora, thick, ->] (.55,1.1) -- (.65,1.1) node[midway, above] {$d\pi$};
+\node[ora, left] at (.55,.75) {$\Delta f = 0.5$};
+\node[anchor=west, ora] at (.68,.78) {$dI = \Delta f\, d\pi$};
+\node[above] at (.28,1) {$f^-$}; \node[above] at (.85,.5) {$f^+$};
+\end{scope}
 
 \end{tikzpicture}
 \end{document}
