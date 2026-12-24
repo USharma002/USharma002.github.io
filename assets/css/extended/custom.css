@@ -7,15 +7,8 @@
    All sizes below use px to avoid confusion.
    ════════════════════════════════════════ */
 
-.twitter-tweet {
-    margin: auto;
-}
-
 /* Keep plain iframe embeds inside the content column and prevent overflow. */
-.post-content iframe,
-.page-content iframe,
-.archive iframe,
-.single iframe {
+.post-content iframe {
     display: block;
     width: 100% !important;
     max-width: 100%;
@@ -23,14 +16,6 @@
     margin: 1.5rem auto !important;
     border: none !important;          /* widgets read as part of the page, not as boxes */
     box-sizing: border-box;
-}
-
-/* Preserve responsiveness when width/height attributes exist on iframe tags. */
-.post-content iframe[width],
-.page-content iframe[width],
-.archive iframe[width],
-.single iframe[width] {
-    width: 100% !important;
 }
 
 .home-info ul {
@@ -66,12 +51,6 @@ a[href^="#fig-"]:hover {
 }
 
 /* Post main layout */
-:root {
-    --line-height: 1.1em;
-    --post-width: 960px;
-    --monospace: monospace;
-}
-
 .main.post {
     --main-width: 880px;
     position: relative;
@@ -399,77 +378,6 @@ body:not(.dark) .chroma .p {
     color: #24292e !important;
 }
 
-/* ─── GLSL Interactive Editor VS Code Dark Plus Theme Override ─── */
-.glsl-wrapper,
-.glsl-wrapper pre,
-.glsl-wrapper code,
-.glsl-wrapper .chroma,
-.glsl-wrapper .chroma code,
-.glsl-wrapper .chroma .cl,
-.glsl-wrapper .chroma .line,
-.glsl-wrapper .chroma .w {
-    background-color: #1e1e1e !important;
-    color: #d4d4d4 !important;
-}
-
-.glsl-wrapper .chroma .k,
-.glsl-wrapper .chroma .kd,
-.glsl-wrapper .chroma .kn,
-.glsl-wrapper .chroma .kp,
-.glsl-wrapper .chroma .kr,
-.glsl-wrapper .chroma .ow,
-.glsl-wrapper .chroma .cp,
-.glsl-wrapper .chroma .cs { color: #c586c0 !important; font-weight: normal !important; }
-
-.glsl-wrapper .chroma .kt,
-.glsl-wrapper .chroma .nb,
-.glsl-wrapper .chroma .bp { color: #569cd6 !important; font-weight: normal !important; }
-
-.glsl-wrapper .chroma .nf,
-.glsl-wrapper .chroma .fm { color: #dcdcaa !important; font-weight: normal !important; }
-
-.glsl-wrapper .chroma .m,
-.glsl-wrapper .chroma .mb,
-.glsl-wrapper .chroma .mf,
-.glsl-wrapper .chroma .mh,
-.glsl-wrapper .chroma .mi,
-.glsl-wrapper .chroma .il,
-.glsl-wrapper .chroma .mo,
-.glsl-wrapper .chroma .kc { color: #b5cea8 !important; }
-
-.glsl-wrapper .chroma .s,
-.glsl-wrapper .chroma .sa,
-.glsl-wrapper .chroma .sb,
-.glsl-wrapper .chroma .sc,
-.glsl-wrapper .chroma .dl,
-.glsl-wrapper .chroma .sd,
-.glsl-wrapper .chroma .s2,
-.glsl-wrapper .chroma .se,
-.glsl-wrapper .chroma .sh,
-.glsl-wrapper .chroma .si,
-.glsl-wrapper .chroma .sx,
-.glsl-wrapper .chroma .sr,
-.glsl-wrapper .chroma .s1,
-.glsl-wrapper .chroma .ss { color: #ce9178 !important; }
-
-.glsl-wrapper .chroma .c,
-.glsl-wrapper .chroma .ch,
-.glsl-wrapper .chroma .cm,
-.glsl-wrapper .chroma .c1,
-.glsl-wrapper .chroma .cpf { color: #6a9955 !important; font-style: normal !important; }
-
-.glsl-wrapper .chroma .o { color: #d4d4d4 !important; }
-.glsl-wrapper .chroma .p { color: #d4d4d4 !important; }
-
-.glsl-wrapper .chroma .n,
-.glsl-wrapper .chroma .nx,
-.glsl-wrapper .chroma .nv,
-.glsl-wrapper .chroma .vc,
-.glsl-wrapper .chroma .vg,
-.glsl-wrapper .chroma .vi,
-.glsl-wrapper .chroma .vm { color: #9cdcfe !important; font-weight: normal !important; }
-
-
 /* ─── Blockquotes — definition-style panel ─── */
 .post-content blockquote {
     border-left: 4px solid #1565c0 !important;
@@ -485,8 +393,7 @@ body:not(.dark) .chroma .p {
     margin: 18px 0 !important;
 }
 
-.dark .post-content blockquote,
-[data-theme="dark"] .post-content blockquote {
+.dark .post-content blockquote {
     border-left-color: #90caf9 !important;
     background-color: #212529 !important;
 }
@@ -599,6 +506,55 @@ body:not(.dark) .chroma .p {
     text-align: left;
 }
 
+/* Pseudocode laid out like Python: equal line heights, fixed indents, aligned notes. */
+.post-content .paper-algorithm-lines {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 2rem;
+    padding: 0.8rem 1rem;
+    overflow-x: auto;
+    counter-reset: algo-line;
+    font-size: 0.95rem;
+    line-height: 1.7rem;
+    white-space: nowrap;
+}
+
+.post-content .algo-line {
+    display: contents;
+}
+
+.post-content .algo-code {
+    grid-column: 1;
+    height: 1.7rem;
+    counter-increment: algo-line;
+    padding-left: calc(2.6rem + var(--in) * 2rem);
+    position: relative;
+}
+
+.post-content .algo-code:last-child {
+    grid-column: 1 / -1;
+}
+
+.post-content .algo-code::before {
+    content: counter(algo-line);
+    position: absolute;
+    left: 0;
+    width: 1.4rem;
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--secondary);
+}
+
+.post-content .algo-note {
+    grid-column: 2;
+    color: var(--secondary);
+}
+
+.post-content .algo-gap {
+    grid-column: 1 / -1;
+    height: 0.85rem;
+}
+
 /* ─── Lists — compact research-paper style ─── */
 .post-content ul,
 .post-content ol {
@@ -616,11 +572,6 @@ body:not(.dark) .chroma .p {
 
 .post-content li {
     margin-bottom: 4px !important;
-}
-
-/* ─── Math blocks (KaTeX) — tighter spacing ─── */
-.post-content .katex-display {
-    margin: 14px 0 !important;
 }
 
 /* ─── Horizontal rules ─── */

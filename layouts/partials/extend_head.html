@@ -15,7 +15,6 @@
 <script>
   window.MathJax = {
     tex: {
-      // No 'loader' or 'packages' blocks needed anymore! The full bundle has everything enabled.
       inlineMath: [['$', '$'], ['\\(', '\\)']],
       displayMath: [['$$','$$'], ['\\[', '\\]']],
       tags: 'ams' /* <--- THIS ENABLES \label and \eqref */
@@ -28,6 +27,10 @@
     }
   };
 </script>
-<!-- Switched from tex-mml-chtml.js to tex-chtml-full.js -->
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" crossorigin="anonymous"></script>
+<script defer src="{{ "vendor/mathjax-3.2.2/tex-chtml-full.js" | relURL }}"></script>
+{{- end }}
+
+{{- if .IsPage }}
+{{- $js := resources.Match "js/site/*.js" | resources.Concat "assets/js/site.js" | minify | fingerprint }}
+<script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" crossorigin="anonymous"></script>
 {{- end }}

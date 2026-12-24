@@ -4,13 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spherical Harmonics: Unified Viewer</title>
-    <script>
-window.MathJax = {
-    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
-    svg: { fontCache: 'global' }
-};
-</script>
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
     <style>
         body { margin: 0; overflow: hidden; background-color: #f0f0f0; font-family: 'Segoe UI', sans-serif; }
         
@@ -155,7 +148,7 @@ window.MathJax = {
     <!-- 2D Viewport -->
     <div id="view-2d">
         <canvas id="canvas-2d" width="600" height="300"></canvas>
-        <div class="axis-label">Azimuth $\phi$ (0 to 2$\pi$)</div>
+        <div class="axis-label">Azimuth &phi; (0 to 2&pi;)</div>
         <div id="overlay-2d">Hover map for values</div>
     </div>
 </div>

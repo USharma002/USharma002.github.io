@@ -1,0 +1,95 @@
+.post-content .zoomable-figure { scroll-margin-top: 80px; }
+.post-content .zoomable-image { width: 100%; border-radius: 8px; cursor: zoom-in; }
+.zoomable-figure .fig-num { font-weight: 600; user-select: none; color: var(--primary); }
+.post-content .zoomable-figure figcaption { color: var(--secondary); }
+
+.zoom-overlay {
+  position: fixed;
+  inset: 0;
+  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  padding: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  cursor: zoom-out;
+}
+.zoom-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zoom-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 95vw;
+  max-height: 95vh;
+}
+
+.zoom-overlay img {
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  transform: scale(0.95) translateY(10px);
+  transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zoom-overlay.active img {
+  transform: scale(1) translateY(0);
+}
+
+.zoom-overlay.svg-bg img {
+  background-color: #ffffff;
+  padding: 1.5rem;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1), 0 10px 40px rgba(0,0,0,0.5);
+}
+
+.zoom-caption {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.95);
+  text-align: center;
+  max-width: 800px;
+  line-height: 1.5;
+  transform: translateY(10px);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: 0.1s;
+}
+
+.zoom-overlay.active .zoom-caption {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.zoom-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0,0,0,0.5);
+  border: none;
+  color: white;
+  font-size: 2rem;
+  line-height: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s, transform 0.2s;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+.zoom-close:hover {
+  background: rgba(255,255,255,0.2);
+  transform: scale(1.05);
+}

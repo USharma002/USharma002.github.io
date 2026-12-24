@@ -1,0 +1,45 @@
+/* Live GLSL editor (glsl shortcode), VS Code Dark+ colours */
+.glsl-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 2rem 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.glsl-wrapper, .glsl-code-panel { color: #d4d4d4; background: #1e1e1e; }
+.glsl-code-panel, .glsl-canvas-panel { flex: 1 1 350px; }
+.glsl-code-panel { overflow: auto; border-right: 1px solid var(--border); font-size: 0.85rem; max-height: 500px; }
+.glsl-canvas-panel { background: #000; position: relative; min-height: 350px; }
+.glsl-canvas-panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.glsl-editor {
+  min-width: max-content;
+  min-height: 100%;
+  padding: 0.75rem 0.5rem;
+  box-sizing: border-box;
+  font-family: monospace;
+  white-space: pre;
+  caret-color: white;
+  outline: none;
+}
+.post-content .glsl-wrapper .glsl-editor :is(.highlight, .chroma, pre, code) {
+  display: block !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+.post-content .glsl-wrapper .glsl-editor .copy-code { display: none !important; }
+.post-content .glsl-wrapper .glsl-editor,
+.post-content .glsl-wrapper .glsl-editor :is(.chroma, .chroma .cl, .chroma .line, .chroma .w) { color: #d4d4d4 !important; background-color: #1e1e1e !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.k, .kd, .kn, .kp, .kr, .ow, .cp, .cs) { color: #c586c0 !important; font-weight: normal !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.kt, .nb, .bp) { color: #569cd6 !important; font-weight: normal !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.nf, .fm) { color: #dcdcaa !important; font-weight: normal !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.m, .mb, .mf, .mh, .mi, .il, .mo, .kc) { color: #b5cea8 !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.c, .ch, .cm, .c1, .cpf) { color: #6a9955 !important; font-style: normal !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.o, .p) { color: #d4d4d4 !important; }
+.post-content .glsl-wrapper .glsl-editor .chroma :is(.n, .nx, .nv, .vc, .vg, .vi, .vm) { color: #9cdcfe !important; font-weight: normal !important; }

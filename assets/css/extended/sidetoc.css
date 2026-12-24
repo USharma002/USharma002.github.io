@@ -92,6 +92,11 @@
     display: none;
 }
 
+.agn-sidetoc ul:has(.active),
+.agn-sidetoc .active ~ ul {
+    display: block;
+}
+
 .agn-sidetoc li {
     margin-bottom: 2px;
 }

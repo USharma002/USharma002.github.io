@@ -1,0 +1,63 @@
+[id^="ref-"], span[id^="ref-"] {
+    scroll-margin-top: calc(var(--header-height, 60px) + 30px);
+    display: inline-block;
+}
+.ref-highlight {
+    animation: refGlow 2s ease-out;
+}
+@keyframes refGlow {
+    0% { background-color: rgba(66, 165, 245, 0.35); border-radius: 4px; }
+    100% { background-color: transparent; }
+}
+.ref-backlinks {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    font-size: 0.82rem;
+    vertical-align: baseline;
+    user-select: none;
+}
+.ref-backlink-icon {
+    color: var(--secondary, #8b8b8b);
+    font-size: 0.88rem;
+    margin-right: 2px;
+    font-weight: bold;
+}
+.ref-backlinks a.ref-backlink {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: var(--code-bg, rgba(0, 0, 0, 0.05));
+    border: 1px solid var(--border, #e0e0e0);
+    color: var(--site-link-color, #1565c0) !important;
+    text-decoration: none !important;
+    font-weight: 600;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    transition: all 0.15s ease;
+}
+.ref-backlinks a.ref-backlink:hover {
+    background-color: var(--site-link-color, #1565c0);
+    color: #ffffff !important;
+    border-color: var(--site-link-color, #1565c0);
+    text-decoration: none !important;
+    transform: translateY(-1px);
+}
+.dark .ref-backlinks a.ref-backlink {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--site-link-color, #64b5f6) !important;
+}
+.dark .ref-backlinks a.ref-backlink:hover {
+    background-color: var(--site-link-color, #64b5f6);
+    color: #1a1a1a !important;
+    border-color: var(--site-link-color, #64b5f6);
+}
+.cite-highlight {
+    animation: citeGlow 2.5s ease-out;
+}
+@keyframes citeGlow {
+    0% { background-color: rgba(255, 235, 59, 0.65); border-radius: 4px; box-shadow: 0 0 8px rgba(255, 235, 59, 0.5); }
+    100% { background-color: transparent; }
+}
