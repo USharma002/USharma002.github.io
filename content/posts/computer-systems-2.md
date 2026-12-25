@@ -103,9 +103,7 @@ When one of these occurs, the hardware **atomically** switches to kernel mode an
 
 #### System Calls
 
-Control is switched back to the OS via an interrupt, a trap or a system call. A system call usually takes the form of a trap to a specific location in the interrupt vector (a generic `trap` instruction, or a dedicated one such as `syscall` on MIPS).
-
-When a system call is executed, it is treated by the hardware as a **software interrupt**: control passes through the interrupt vector to a service routine in the OS, and the mode bit is set to kernel mode. The kernel checks which call was made and that its parameters are legal, executes the request, and returns control to the instruction after the call.
+A system call is made with a trap instruction (a generic `trap`, or a dedicated one such as `syscall` on MIPS). The kernel checks which call was made and that its parameters are legal, executes the request, and returns control to the instruction after the call.
 
 Some examples of system calls (UNIX):
 
@@ -245,7 +243,7 @@ Switching the CPU to another process requires a **state save** of the current pr
 
 {{< figure src="/images/computer-systems/operating-systems/process_management/context_switch_process_p0_process_p1.svg" alt="Context switch from process P0 to process P1 and back" width="620px" class="fig" caption="CPU switch from process to process (after Galvin, Fig. 3.4). Thick arrows show execution; the time spent in the OS boxes is the context-switch overhead. PCBs are kept in specially reserved memory, the <em>kernel space</em>." >}}
 
-- Context-switch time is pure **overhead**, since the system does no useful work while switching. Galvin gives "a few milliseconds" in §3.2.3 but "typically less than 10 microseconds" in §6.3.4.
+- Context-switch time is pure **overhead**, since the system does no useful work while switching.
 - Context-switch times are highly dependent on hardware support. Some processors provide multiple register sets, so a context switch only changes a pointer to the current set.
 
 #### Operations on Processes
@@ -1024,12 +1022,6 @@ do {
 
 > **Note.** A counting semaphore with its value bounded by $S \le 1$ is equivalent to a binary semaphore.
 
-##### Busy Waiting and Spinlocks
-
-The main disadvantage of this definition is that it requires **busy waiting**. While a process is in its critical section, any other process that tries to enter must loop continuously in the entry code. This is clearly a problem in a real multiprogramming system, where a single CPU is shared among many processes: busy waiting wastes CPU cycles that some other process might be able to use productively.
-
-> **Note.** Spinlocks do have an advantage: **no context switch** is required when a process must wait on a lock, and a context switch may take considerable time. Thus, when locks are expected to be held for short times, spinlocks are useful. They are often employed on **multiprocessor systems**, where one thread can "spin" on one processor while another thread performs its critical section on another processor.
-
 ##### Semaphores Without Busy Waiting
 
 To overcome the need for busy waiting, we can modify the definitions of `wait()` and `signal()`. Rather than engaging in busy waiting, the process can **block** itself. The block operation places a process into a **waiting queue** associated with the semaphore, and the state of the process is switched to the waiting state. Control is then transferred to the CPU scheduler, which selects another process to execute.
@@ -1486,46 +1478,6 @@ When a process $P$ calls `x.signal()` and a process $Q$ is suspended on `x`, bot
 
 Signal-and-continue seems reasonable since $P$ was already running, but by the time $Q$ resumes, the condition it was waiting for may no longer hold. Concurrent Pascal uses a compromise: the signalling process leaves the monitor immediately, so $Q$ resumes at once.
 
-##### Dining Philosophers Using a Monitor
-
-A philosopher may pick up the chopsticks only if **both** are available. Each philosopher is `THINKING`, `HUNGRY` or `EATING`, and philosopher $i$ can eat only if neither neighbour is eating. A condition `self[i]` lets a hungry philosopher wait [[1]](#ref-1):
-
-```c
-monitor DiningPhilosophers {
-    enum {THINKING, HUNGRY, EATING} state[5];
-    condition self[5];
-
-    void pickup(int i) {
-        state[i] = HUNGRY;
-        test(i);
-        if (state[i] != EATING)
-            self[i].wait();
-    }
-
-    void putdown(int i) {
-        state[i] = THINKING;
-        test((i + 4) % 5);      /* left neighbour  */
-        test((i + 1) % 5);      /* right neighbour */
-    }
-
-    void test(int i) {
-        if (state[(i + 4) % 5] != EATING &&
-            state[i] == HUNGRY &&
-            state[(i + 1) % 5] != EATING) {
-            state[i] = EATING;
-            self[i].signal();
-        }
-    }
-
-    initialization_code() {
-        for (int i = 0; i < 5; i++)
-            state[i] = THINKING;
-    }
-}
-```
-
-Philosopher $i$ calls `DiningPhilosophers.pickup(i)`, eats, then calls `DiningPhilosophers.putdown(i)`. No two neighbours eat at the same time and there is **no deadlock**, but a philosopher can still **starve**.
-
 > **Note.** A monitor can be implemented with semaphores: a semaphore `mutex` (initially 1) is acquired on entering and released on leaving the monitor, and a semaphore `next` (initially 0) lets a signalling process suspend itself until the resumed process leaves or waits [[1]](#ref-1).
 
 ### Deadlocks
@@ -1848,13 +1800,11 @@ Preempt resources from some processes and give them to others until the cycle is
 
 ### Main Memory
 
-Main memory and the registers built into the processor itself are the only storage that the CPU can access directly. There are machine instructions that take memory addresses as arguments, but none that take disk addresses. Therefore, any instruction in execution, and any data being used by the instructions, must be in one of these direct-access storage devices. If the data are not in memory, they must be moved there before the CPU can operate on them.
+Main memory and the registers are the only storage that the CPU can access directly, so any instruction in execution, and any data it uses, must first be moved there from disk.
 
 {{< figure src="/images/computer-systems/operating-systems/memory_management/cpu_components_storage_can_access_directly.svg" alt="CPU components and the storage it can access directly" width="640px" class="fig" caption="The CPU can address its registers and main memory directly; the disk is reached only through I/O." >}}
 
-Registers that are built into the CPU are generally accessible within one cycle of the CPU clock. Memory access may take many cycles of the CPU clock to complete, in which case the processor normally needs to **stall**, since it does not have the data required to complete the instruction that it is executing.
-
-> **Note.** The remedy is to add fast memory between the CPU and main memory, typically on the CPU chip: a **cache**.
+A register is accessible within about one clock cycle, while a main-memory access takes many cycles and can **stall** the processor. The remedy is a fast memory between the two, the **cache**.
 
 #### Idea of Address Translation
 
@@ -1883,10 +1833,6 @@ Any attempt by a program executing in user mode to access OS memory or other use
 > **Note.** The base and limit registers can be loaded only by the OS, using a special **privileged instruction**. Since privileged instructions can be executed only in kernel mode, only the OS can change them.
 
 #### Address Binding
-
-Usually, a program resides on a disk as a binary executable file. To be executed, the program must be brought into memory and placed within a process. Depending on the memory management in use, the process may be moved between disk and memory during its execution. The processes on the disk that are waiting to be brought into memory for execution form the **input queue**.
-
-The normal procedure is to select one of the processes in the input queue and to load that process into memory. As the process is executed, it accesses instructions and data from memory. Eventually, the process terminates, and its memory space is declared available.
 
 Addresses in the source program are generally **symbolic** (such as the variable `count`). A compiler typically **binds** these symbolic addresses to **relocatable** addresses (such as "14 bytes from the beginning of this module"). The linkage editor or loader in turn binds the relocatable addresses to **absolute** addresses (such as 74014).
 
@@ -1961,7 +1907,7 @@ A process has to be in main memory while it runs, but it does not have to stay t
 
 #### Memory Allocation
 
-A simple way to allocate memory is to split it into several **fixed-sized partitions**, each holding exactly one process. The degree of multiprogramming is then limited by the number of partitions. In this multiple-partition method, whenever a partition becomes free, a process from the input queue is chosen and loaded into it; when that process terminates, the partition is free again for another process.
+A simple way to allocate memory is to split it into several **fixed-sized partitions**, each holding exactly one process. The degree of multiprogramming is then limited by the number of partitions. In this multiple-partition method, whenever a partition becomes free, a waiting process is chosen and loaded into it; when that process terminates, the partition is free again for another process.
 
 In the **variable-partition** scheme, the OS keeps a table recording which parts of memory are free and which are in use. At the start, all memory available to user processes is one large free block, called a **hole**. When a process arrives and needs memory, the OS looks for a hole big enough for it. If one is found, the process is given only as much memory as it needs, and the rest stays free for later requests.
 
@@ -2128,7 +2074,6 @@ The size of the page table can be **reduced by using a larger page size**, but t
 
 ##### Implementation of Address Translation
 
-- The **memory management unit (MMU)** is the part of the CPU that does address translation.
 - **Recall the problem of page size:** with 32-bit addresses and a 256 B page size, the page table is 64 MB (per process). It can be stored in memory, but then, to translate a virtual address, the MMU has to **read the relevant page-table entry out of memory** first.
 - When the page table is kept in main memory, a **page-table base register (PTBR)** points to it. Changing page tables requires changing only this one register, which reduces context-switch time; but every access now needs two memory accesses, one for the page-table entry and one for the byte (Galvin, §8.5.2).
 - The hardware must provide page-table entries **faster than that** (most of the time), so it keeps some of them inside the MMU.
@@ -2217,29 +2162,7 @@ A system has a 32-bit address space, 4 KB pages and 4 B page-table entries. A pr
 
 $$\text{Total} = 4\text{ KB} + 8\text{ KB} = 12\text{ KB} \quad\text{instead of } 4\text{ MB}$$
 
-##### Four-Level Example
-
-<div class="example">
-
-A system has a 64-bit address space, 64 KB pages ($2^{16}$) and 8 B page-table entries, with the page number split equally over 4 levels. A program uses only addresses $0$ to $4$ GB. Compare a flat page table with the 4-level one.
-
-</div>
-
-**Flat.** There are $2^{64} / 2^{16} = 2^{48}$ entries, so the table is $2^{48} \times 8\text{ B} = 2^{51}$ B, about 2 PB.
-
-**Four-level.** The 48-bit page number is split into four 12-bit parts, so every table has $2^{12}$ entries and is $2^{12} \times 8\text{ B} = 32$ KB:
-
-{{< figure src="/images/computer-systems/operating-systems/memory_management/64_bit_address_split_four_level.svg" alt="64-bit address split for four-level paging" width="560px" class="fig" caption="64-bit address for four-level paging with 64 KB pages." >}}
-
-- The program uses $2^{32} / 2^{16} = 2^{16}$ pages.
-- One last-level table ($P_4$) holds $2^{12}$ pages, so we need $2^{16} / 2^{12} = 2^4 = 16$ of them.
-- One $P_3$ table can point to $2^{12}$ $P_4$ tables, so a single $P_3$ table is enough, and likewise a single $P_2$ and a single $P_1$ table.
-
-{{< figure src="/images/computer-systems/operating-systems/memory_management/four_level_page_table_64_bit.svg" alt="Four-level page table for the 64-bit example: one table at each of the first three levels and sixteen at the last" width="500px" class="fig" caption="The four-level table of the example: one table at each of the first three levels, and sixteen at the last." >}}
-
-$$\text{Total} = (1 + 1 + 1 + 16) \times 32\text{ KB} = 608\text{ KB} \quad\text{instead of } 2^{51}\text{ B}$$
-
-The saving is huge for a sparse address space. For a process that really used its whole address space, a multi-level table would be slightly *larger* than a flat one, because the upper levels come on top.
+The saving is large for a sparse address space. For a process that really used its whole address space, a multi-level table would be slightly *larger* than a flat one, because the upper levels come on top.
 
 ##### Effective Memory-Access Time with $L$ Levels
 
@@ -2298,10 +2221,6 @@ Take a program (process) on a 32-bit machine, so its virtual address space is $2
 
 {{< figure src="/images/computer-systems/operating-systems/memory_management/4_gb_virtual_address_space_256.svg" alt="A 4 GB virtual address space of 256 B pages mapped onto 16 MB of physical memory" width="660px" class="fig" caption="Virtual address 0x00000124 lies in virtual page 1 at offset 0x24. The page table maps virtual page 1 to physical page 0, so the physical address is 0x000024; the braces show how each address splits into page number and offset." >}}
 
-- A virtual address splits into a **page number** (the top 24 bits) and an **offset** within the page (the low 8 bits, since $2^8 = 256$). For 0x000001**24**, the page number is 0x000001 and the offset is 0x24.
-- The page table has an entry for this mapping: virtual page 1 → physical page 0.
-- The offset is **not translated**; it is simply copied into the physical address.
-
 > **Note.** Physical memory can be **smaller** than the virtual address space. Only some of the virtual pages are in main memory at any time; the rest stay on disk.
 
 #### Address Translation
@@ -2310,17 +2229,13 @@ Each page-table entry holds the **physical page number (PPN)**, a **disk address
 
 {{< figure src="/images/computer-systems/operating-systems/memory_management/translating_virtual_address_through_page_table.svg" alt="Translating a virtual address through a page table with PPN, disk address and valid bit" width="700px" class="fig" caption="The virtual page number 0x000001 indexes the page table. Its entry is valid, with PPN 0x0000, so the physical address is the PPN followed by the same offset: 0x0000<strong>24</strong>." >}}
 
-1. The virtual page number is used as an index into the page table.
-2. If the entry's **valid bit** is 1, the page is in main memory and the entry gives its PPN.
-3. The physical address is the PPN followed by the unchanged offset.
+If the valid bit is 1, the page is in main memory and the address is translated as under [Paging](#paging).
 
 Suppose there are many virtual pages for a process, which cannot all be stored in main memory. Then we store them on the **hard disk**, and the page table records where each one is:
 
 {{< figure src="/images/computer-systems/operating-systems/memory_management/page_tables_three_processes_mapping_virtual.svg" alt="Page tables of three processes mapping virtual pages to main memory or the hard disk" width="660px" class="fig" caption="Three processes share four frames of main memory. Each page table maps a virtual page to a frame, or marks it as not in memory (–); the contents of every virtual page are kept on the hard disk." >}}
 
 For example, $P_1$'s page 0 is in frame 0, $P_2$'s page 2 is in frame 3, and $P_3$'s pages 0 and 2 are in frames 2 and 1. $P_1$'s page 3 is not in main memory at all: its entry is invalid, and its contents are only on disk.
-
-> **Note.** This is the idea behind **virtual memory**: a process can run even if only part of it is in memory. The page table, together with the disk address of each page, lets the OS bring pages in only when they are needed.
 
 #### Page Fault
 
@@ -2332,16 +2247,9 @@ A *page fault* is the situation where the virtual address generated by the proce
 
 </div>
 
-- It is detected on the attempt to translate the address: the **page-table entry is invalid**.
-- It must be **handled by the OS**:
-  1. identify a slot (frame) in main memory to be used;
-  2. get the page contents from disk;
-  3. update the page-table entry.
-- The data can then be provided to the processor.
-
 {{< figure src="/images/computer-systems/operating-systems/memory_management/steps_handling_page_fault.svg" alt="Steps in handling a page fault" width="690px" class="fig" caption="Steps in handling a page fault (after Galvin, Fig. 9.6)." >}}
 
-In more detail:
+The OS handles it as follows:
 
 1. The process references a page, and the hardware finds its page-table entry marked invalid.
 2. This causes a **trap** to the OS.
@@ -2392,8 +2300,6 @@ In *copy-on-write*, the parent and child initially share the same pages, marked 
 </div>
 
 Only the pages modified by either process are copied; all unmodified pages stay shared. Only pages that can be modified need be marked copy-on-write: pages containing executable code are simply shared. The free page for the copy is typically taken from a pool of free pages using **zero-fill-on-demand** (pages zeroed-out before being allocated, erasing the previous contents).
-
-> **Note.** `vfork()` (virtual memory fork) does **not** use copy-on-write: the parent is suspended and the child uses the parent's address space, so any page the child changes is visible to the parent when it resumes. It is meant for a child that calls `exec()` immediately, and since no pages are copied it is an extremely efficient way to create a process (Galvin, §9.3).
 
 #### Page-Replacement Policies
 
@@ -2707,8 +2613,6 @@ The two main benefits:
 1. **No memory is wasted to fragmentation:** each cache is divided into chunks of exactly the object's size, so the kernel gets exactly the memory the object needs.
 2. **Requests are satisfied quickly:** objects are created in advance, and a released object is just marked free and returned to its cache, ready for the next request. This suits the kernel, which allocates and frees objects very often.
 
-The slab allocator first appeared in Solaris 2.4; Linux used the buddy system until version 2.2 and then adopted slab allocation.
-
 #### Other Considerations
 
 ##### Prepaging
@@ -2747,16 +2651,6 @@ $$\text{TLB reach} = \text{number of TLB entries} \times \text{page size}$$
 </div>
 
 Ideally the working set of a process is stored in the TLB; if not, the process spends considerable time resolving references in the page table. Doubling the number of entries doubles the reach, but the associative memory of the TLB is expensive and power hungry. Increasing the page size, say from 8 KB to 32 KB, quadruples the reach, at the cost of more fragmentation; or the OS may support several page sizes (Galvin, §9.9.3).
-
-<div class="example">
-
-Solaris on UltraSPARC uses 8 KB and 4 MB pages with a 64-entry TLB (Galvin, §9.9.3).
-
-</div>
-
-$$64 \times 8\ \text{KB} = 512\ \text{KB} \qquad 64 \times 4\ \text{MB} = 256\ \text{MB}$$
-
-Supporting multiple page sizes requires the OS, not the hardware, to manage the TLB (each entry must record its page size). Software management costs performance, but the higher hit ratio and reach offset it.
 
 ## Storage Management
 
@@ -2897,58 +2791,11 @@ SCAN and C-SCAN go all the way to the end of the disk. In practice the arm goes 
 
 #### Disk Management
 
-##### Disk Formatting
+**Formatting.** *Low-level (physical) formatting* divides a new disk into sectors, each with a header, a data area and a trailer. The header and trailer hold the sector number and an **error-correcting code (ECC)**, which the controller uses to detect corrupted data and to correct a few wrong bits. The OS then **partitions** the disk and does *logical formatting*: it creates a file system by storing the initial data structures (free-space maps and an empty root directory).
 
-A new disk is just magnetic material. **Low-level (physical) formatting** divides it into sectors the controller can read and write. Each sector gets a **header**, a **data area** (e.g. 512 B) and a **trailer**; the header and trailer hold information for the controller, such as the sector number and an **error-correcting code (ECC)**.
+**Booting.** At power-up a tiny **bootstrap loader** in ROM reads the full bootstrap program from the **boot blocks**, a fixed location on disk. That program finds the kernel, loads it into memory and jumps to it. Since it is on disk, it can be updated without changing the ROM chip.
 
-{{< figure src="/images/computer-systems/operating-systems/storage_management/sector_layout_header_data_area_trailer.svg" alt="Sector layout: header, data area, trailer" width="560px" class="fig" caption="Layout of a sector after low-level formatting." >}}
-
-- When a sector is written, the controller computes the ECC from the data and stores it. When it is read, the ECC is recomputed and compared: a mismatch means the data are corrupted and the sector may be bad.
-- If only a few bits are wrong, the ECC has enough information to correct them, and the controller reports a recoverable **soft error**.
-- A larger sector size fits fewer sectors on a track, but also fewer headers and trailers, so more space is left for data.
-
-Most disks are low-level formatted at the factory. To hold files, the OS then records its own data structures in two steps:
-
-1. **Partition** the disk into one or more groups of cylinders; each partition is treated as a separate disk.
-2. **Logical formatting:** create a file system, i.e. store the initial file-system data structures (free-space maps and an empty root directory).
-
-File systems usually group blocks into larger **clusters**: disk I/O is done in blocks, file-system I/O in clusters, so access is more sequential. A partition can also be used as a **raw disk**, a plain array of blocks with no file system. Raw I/O bypasses the buffer cache, file names, directories, locking and space allocation; some databases use it to control exactly where each record is stored.
-
-##### Boot Block
-
-At power-up the computer needs an initial **bootstrap** program, which initializes the system, finds the kernel on disk, loads it into memory and jumps to it.
-
-- The bootstrap could be kept entirely in **ROM**: it needs no initialization, is at a fixed address and cannot be infected by a virus. But changing it would mean changing the ROM chip.
-- So the ROM holds only a tiny **bootstrap loader**, whose job is to read the full bootstrap program from the **boot blocks**, a fixed location on disk. That program can be updated by simply writing a new version to disk. A disk with a boot partition is a **boot disk** (system disk).
-
-The loader in ROM tells the disk controller to read the boot blocks into memory (no device drivers are loaded yet) and runs them. The full bootstrap can then load the OS from anywhere on the disk.
-
-**Example: Windows with legacy BIOS/MBR booting.** The first sector of the disk is the **master boot record (MBR)**. It holds the boot code and a **partition table** with a flag marking the **boot partition**. The ROM code runs the boot code in the MBR; this finds the boot partition, reads its first sector (the **boot sector**), and the boot continues from there.
-
-{{< figure src="/images/computer-systems/operating-systems/storage_management/booting_disk_windows_mbr_holds_boot.svg" alt="Booting from disk in Windows: the MBR holds boot code and the partition table" width="420px" class="fig" caption="Booting from disk in Windows (after Galvin, Fig. 10.9). The partition table in the MBR marks which partition to boot from." >}}
-
-##### Bad Blocks
-
-Sometimes a disk fails completely and must be replaced. More often, single sectors become defective; most disks even come from the factory with some bad blocks.
-
-**Simple disks.** Bad blocks are handled manually. The disk is scanned for bad blocks while it is formatted, and those found are flagged so the file system never allocates them. Blocks that go bad later are found by running a program such as Linux's `badblocks`; their data are usually lost.
-
-**Smarter disks.** The controller keeps a list of bad blocks, created during low-level formatting and updated over the life of the disk. Formatting also sets aside **spare sectors** that the OS cannot see. A bad sector is then replaced logically in one of two ways.
-
-**Sector sparing (forwarding).** The bad sector is replaced by a spare:
-
-1. The OS tries to read logical block 87.
-2. The controller computes the ECC, finds the sector is bad, and reports it to the OS.
-3. At the next reboot, a special command tells the controller to replace the bad sector with a spare.
-4. From then on, a request for block 87 is translated by the controller to the spare's address.
-
-This redirection can undo the work of the disk-scheduling algorithm, so disks keep a few spare sectors in **every cylinder** (and a spare cylinder), and a bad block is remapped to a spare in the same cylinder when possible.
-
-**Sector slipping.** Suppose logical block 17 goes bad and the first spare follows sector 202. Every sector from 17 to 202 is moved down one place: 202 is copied into the spare, 201 into 202, …, 18 into 19. This frees the place of sector 18, and block 17 is mapped to it. Consecutive blocks stay consecutive on the disk.
-
-{{< figure src="/images/computer-systems/operating-systems/storage_management/bad_block_replacement_sector_sparing_sector.svg" alt="Bad-block replacement by sector sparing and sector slipping" width="460px" class="fig" caption="Replacing bad block 17. Sparing maps it to a spare elsewhere; slipping shifts blocks 17–202 down by one so that block 17 lands in the old place of 18." >}}
-
-Replacement is not fully automatic, because the data in a bad block are usually lost. A soft error can trigger copying the block and sparing or slipping it; an unrecoverable **hard error** loses data, and the file that used the block has to be repaired by hand (e.g. from a backup).
+**Bad blocks.** The controller keeps a list of bad sectors and some **spare sectors** that the OS cannot see. A bad sector is either replaced by a spare (*sector sparing*), or the sectors up to the next spare are each moved down by one place (*sector slipping*). Spares are kept in every cylinder, so that the redirection does not undo the work of the disk-scheduling algorithm.
 
 ### File-System Interface
 
@@ -3130,7 +2977,7 @@ Its main advantage is **simplicity** and **efficiency in finding the first free 
 
 $$\text{block number} = (\text{bits per word}) \times (\text{number of 0-valued words}) + \text{offset of first 1 bit}$$
 
-It is efficient only if the whole vector is kept in memory, and it grows with the disk: one bit per block, so a 1 TB disk with 4 KB blocks has $2^{40}/2^{12} = 2^{28}$ blocks and needs $2^{28}$ bits $= 32$ MB. (Galvin gives 256 MB for this case, which would be one byte per block; at one bit per block it is 32 MB.)
+It is efficient only if the whole vector is kept in memory, and it grows with the disk: one bit per block, so a 1 TB disk with 4 KB blocks has $2^{40}/2^{12} = 2^{28}$ blocks and needs $2^{28}$ bits $= 32$ MB.
 
 ##### Linked List
 

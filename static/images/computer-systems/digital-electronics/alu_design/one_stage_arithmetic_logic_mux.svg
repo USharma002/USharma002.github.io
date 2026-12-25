@@ -1,0 +1,39 @@
+<svg font-family="Merriweather, Georgia, serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" role="img" aria-label="One ALU stage: an arithmetic circuit and a logic circuit selected by a multiplexer">
+  <defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <rect x="190" y="60" width="150" height="80" rx="4" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="265" y="96" text-anchor="middle" font-size="13" fill="currentColor">One stage of the</text>
+  <text x="265" y="114" text-anchor="middle" font-size="13" fill="currentColor">arithmetic circuit</text>
+  <rect x="190" y="190" width="150" height="80" rx="4" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="265" y="226" text-anchor="middle" font-size="13" fill="currentColor">One stage of the</text>
+  <text x="265" y="244" text-anchor="middle" font-size="13" fill="currentColor">logic circuit</text>
+  <text x="50" y="80" text-anchor="end" font-size="14" fill="currentColor" font-style="italic">A<tspan font-size="10" dy="3">i</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polyline points="58,75 190,75" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="150" cy="75" r="2.6" fill="currentColor"/>
+  <polyline points="150,75 150,205 190,205" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="50" y="97" text-anchor="end" font-size="14" fill="currentColor" font-style="italic">B<tspan font-size="10" dy="3">i</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polyline points="58,92 190,92" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="132" cy="92" r="2.6" fill="currentColor"/>
+  <polyline points="132,92 132,222 190,222" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="50" y="114" text-anchor="end" font-size="14" fill="currentColor" font-style="italic">s<tspan font-size="10" dy="3">1</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polyline points="58,109 190,109" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="114" cy="109" r="2.6" fill="currentColor"/>
+  <polyline points="114,109 114,239 190,239" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="50" y="131" text-anchor="end" font-size="14" fill="currentColor" font-style="italic">s<tspan font-size="10" dy="3">0</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polyline points="58,126 190,126" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="96" cy="126" r="2.6" fill="currentColor"/>
+  <polyline points="96,126 96,256 190,256" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <polyline points="265,22 265,60" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <text x="273" y="20" text-anchor="start" font-size="14" fill="currentColor" font-style="italic">C<tspan font-size="10" dy="3">i</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polygon points="420,90 480,115 480,215 420,240" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="450" y="170" text-anchor="middle" font-size="13" fill="currentColor">2 : 1</text>
+  <text x="428" y="120" text-anchor="start" font-size="12" fill="currentColor">0</text>
+  <text x="428" y="219" text-anchor="start" font-size="12" fill="currentColor">1</text>
+  <polyline points="340,115 420,115" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <polyline points="340,214 420,214" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <polyline points="480,165 540,165" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <text x="548" y="170" text-anchor="start" font-size="14" fill="currentColor" font-style="italic">F<tspan font-size="10" dy="3">i</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polyline points="450,275 450,228" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="450" y="292" text-anchor="middle" font-size="14" fill="currentColor" font-style="italic">s<tspan font-size="10" dy="3">2</tspan><tspan dy="-3">&#8203;</tspan></text>
+  <polyline points="340,75 540,75" stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <text x="548" y="80" text-anchor="start" font-size="14" fill="currentColor" font-style="italic">C<tspan font-size="10" dy="3">i+1</tspan><tspan dy="-3">&#8203;</tspan></text>
+</svg>

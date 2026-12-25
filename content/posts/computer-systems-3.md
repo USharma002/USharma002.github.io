@@ -55,7 +55,7 @@ All instructions and data are stored in memory. An instruction and the data it n
 {{< figure src="/images/computer-systems/computer-architecture/basics_computer_organization/functional_units_von_neumann_computer.svg" alt="Functional units of a von Neumann computer" width="600px" class="fig" caption="Functional units of a computer." >}}
 
 - **Processor (CPU)**: a control unit and an arithmetic logic unit (ALU).
-  - The **ALU** contains registers and the circuits for arithmetic (add, subtract, multiply, divide) and logic (AND, OR, NOT, shift, compare). The operands are brought into registers, the operation is carried out, and the result is stored in a register or in memory.
+  - The **ALU** contains registers and the circuits for arithmetic (add, subtract, multiply, divide) and logic (AND, OR, NOT, shift, compare). The operands are brought into registers, the operation is carried out, and the result is stored in a register or in memory. Its design is in [Part I](/posts/computer-systems-1/#arithmetic-logic-unit).
   - The **control unit** decodes the instruction's **opcode** and generates the control signals in the required sequence. For $R1 \leftarrow R2 + R3$ it enables the outputs of $R2$ and $R3$, selects addition, and stores the adder output in $R1$.
 - **Memory**: *primary (main) memory* holds the active program and data, and *secondary memory* holds all programs and data as files. The processor has direct access only to primary memory. The memory system is a hierarchy: L1, L2 and L3 caches, main memory, secondary memory.
   - **RAM**: the access time does not depend on the location. Used for caches and main memory.
@@ -159,14 +159,6 @@ SUB   R4, R1, R2    // R4 = C - D
 SUB   R3, R3, R4    // R3 = R3 - R4
 STORE S, R3
 ```
-
-#### Machine, Assembly and High-Level Languages
-
-- **Machine language** is executed directly by the hardware; instructions are binary codes.
-- **Assembly language** is a symbolic version of machine language, with a one-to-one correspondence to it.
-- **High-level languages** (C, C++, Java) are closer to human languages.
-
-An **assembler** translates assembly language to machine code. A **compiler** translates a high-level language program, either directly to machine code or first to assembly language. A *cross-assembler* or *cross-compiler* runs on one machine and generates code for another, e.g. a compiler running on a PC that generates code for a phone.
 
 ### von Neumann and Harvard Architectures
 
@@ -407,7 +399,7 @@ MIPS32 is a RISC ISA. Its programmer-visible registers are:
 
 - 32 general-purpose 32-bit registers $R0$–$R31$.
   - $R0$ is hard-wired to 0. It can be the destination of an instruction whose result is discarded, or a source of zero.
-  - $R31$ stores the return address on a function call (`JAL`, `BLTZAL`, `BGEZAL`).
+  - $R31$ stores the return address on a function call (`JAL`).
 - A 32-bit PC, changed only by branch and jump instructions.
 - HI and LO, which hold the 64-bit product of a multiply (HI the upper 32 bits, LO the lower), and the remainder (HI) and quotient (LO) of a divide.
 
@@ -436,16 +428,10 @@ Words must be **aligned**: the address of a word is a multiple of 4 (the last tw
 
 #### Instruction Classes
 
-- **Load and store:** memory is accessed only through these. `LB`, `LH`, `LW` load a byte, half-word or word (sign-extended); `LBU`, `LHU` load without sign extension; `SB`, `SH`, `SW` store. `LWL`, `LWR`, `SWL`, `SWR` access unaligned words, and `LL`, `SC` (load linked, store conditional) do an atomic read–modify–write.
-- **Arithmetic and logic**, all on registers:
-  - with a 16-bit immediate: `ADDI`, `ADDIU`, `ANDI`, `ORI`, `XORI`, `SLTI`, `LUI`;
-  - with three registers: `ADD`, `ADDU`, `SUB`, `SUBU`, `AND`, `OR`, `NOR`, `XOR`, `SLT`, `SLTU`;
-  - shifts: `SLL`, `SRL`, `SRA` (and variable versions), `ROTR`.
-- **Multiply and divide:** `MULT`, `MULTU`, `DIV`, `DIVU` write HI and LO, and `MFHI`, `MFLO` read them. `MUL` writes the low 32 bits of the product to a GPR.
-- **Jump and branch:**
-  - `BEQ` and `BNE` compare two registers; `BGEZ`, `BGTZ`, `BLEZ`, `BLTZ` compare with zero. These are PC-relative, with a 16-bit offset.
-  - `J` and `JAL` jump within a 256 MB region; `JR` and `JALR` jump to the address in a register.
-- **Miscellaneous:** `SYSCALL`, `BREAK`, traps (`TEQ`, `TGE`, …), conditional moves (`MOVZ`, `MOVN`), `PREF`, `NOP`. Coprocessor instructions are for CP0 (virtual memory and exceptions) and CP1 (floating point).
+- **Load and store:** memory is accessed only through these. `LB`, `LH`, `LW` load a byte, half-word or word, and `SB`, `SH`, `SW` store one.
+- **Arithmetic and logic**, all on registers: `ADD`, `SUB`, `AND`, `OR`, `SLT` with three registers, and `ADDI`, `ANDI`, `ORI`, `SLTI`, `LUI` with a 16-bit immediate. `SLT` (set on less than) writes 1 if the first operand is smaller, else 0.
+- **Multiply and divide:** `MULT` and `DIV` write HI and LO, and `MFHI`, `MFLO` read them.
+- **Jump and branch:** `BEQ` and `BNE` compare two registers and are PC-relative, with a 16-bit offset. `J` and `JAL` jump within a 256 MB region, and `JR` jumps to the address in a register.
 
 #### Instruction Encoding
 
@@ -583,14 +569,7 @@ The MIPS rating says compiler 2 is faster, but its program takes longer.
 
 ### Benchmarks
 
-A **benchmark** is a set of standard programs used to compare the performance of machines. Four levels of programs are used:
-
-1. **Real applications:** a suite of programs typical of the target workload, such as SPEC (System Performance Evaluation Corporation). SPEC CPU2006 has 12 integer (CINT2006) and 17 floating-point (CFP2006) programs.
-2. **Kernel benchmarks:** computation-intensive pieces extracted from real programs (Livermore Loops, Linpack). They are used to evaluate specific features of a machine.
-3. **Toy benchmarks:** programs of 10–100 lines (sieve of Eratosthenes, quicksort). They are easy to run but of limited use.
-4. **Synthetic benchmarks:** artificial programs that match the average frequency of operations of a large set of programs (Whetstone, Dhrystone). Compilers can inflate their results; optimizing compilers can discard over 25% of Dhrystone.
-
-Benchmark results must be reproducible, so the hardware, software, compiler flags and tuning parameters are specified.
+A **benchmark** is a standard program used to compare the performance of machines. Four kinds are used: **real applications** typical of the target workload (such as the SPEC suites), **kernels** (computation-intensive pieces extracted from real programs), **toy** benchmarks (very short programs, of limited use), and **synthetic** benchmarks (artificial programs that match the average frequency of operations of real ones; optimizing compilers can inflate their results). Results must be reproducible, so the hardware, software and compiler flags are specified.
 
 ### Summarizing Performance
 
@@ -1344,7 +1323,7 @@ Loop: L.D    F0, 0(R1)      ; x[i]
 With more than one instruction issued per cycle, the CPI can be less than 1:
 
 - **Superscalar:** the hardware issues a small number (2 to 4) of independent instructions per cycle and checks for conflicts; if the instructions are dependent, only the first is issued. Issuing one integer and one FP instruction together needs little extra hardware, since they use different registers and functional units. In this version the next 3 instructions cannot use the result of a load without stalling, and similarly the one-cycle branch delay now covers 3 instructions.
-- **VLIW (very long instruction word):** an instruction word of hundreds of bits specifies several operations, each for a different functional unit, sharing one register file. The compiler identifies the operations that can run together. With two memory units, one FP unit and one integer/branch unit, the loop unrolled 4 times takes 9 cycles, i.e. 2.25 cycles per element: the loads issue in cycles 1–2, the four `ADD.D`s in cycles 3–6, and each `S.D` needs 2 cycles between it and its `ADD.D`, so the stores issue in cycles 6–9. (The course slides show 8 cycles, but their schedule leaves only one cycle between each add and its store. Unrolled 7 times, H&P fill 9 cycles with 7 elements, 1.29 cycles per element.)
+- **VLIW (very long instruction word):** an instruction word of hundreds of bits specifies several operations, each for a different functional unit, sharing one register file. The compiler identifies the operations that can run together. With two memory units, one FP unit and one integer/branch unit, the loop unrolled 4 times takes 9 cycles, i.e. 2.25 cycles per element: the loads issue in cycles 1–2, the four `ADD.D`s in cycles 3–6, and each `S.D` needs 2 cycles between it and its `ADD.D`, so the stores issue in cycles 6–9. Unrolled 7 times, H&P fill 9 cycles with 7 elements, 1.29 cycles per element.
 
 #### Dynamic Scheduling
 
@@ -1634,18 +1613,13 @@ In an **interleaved** memory the low-order address lines $A_1 A_0$ select the mo
 
 {{< figure src="/images/computer-systems/computer-architecture/memory_organization/interleaved_memory_modules_selected_low_order.svg" alt="Interleaved memory: modules selected by the low-order address bits" width="660px" class="fig" caption="Interleaved memory: the modules are selected by the low-order address bits." >}}
 
-If all four modules are enabled together, with a 32-bit data bus ($D_{31}$–$D_0$), the four bytes of a word are transferred in one memory cycle. This is the reason for word alignment in MIPS32: a word starting at an address divisible by 4 has its bytes (0, 1, 2, 3), (4, 5, 6, 7), … in four different modules. A misaligned word such as (1, 2, 3, 4) still has its bytes in four different modules (M1, M2, M3, M0), but byte 4 is in the next row: it needs a different $A_{31}$–$A_2$, which all the modules share, so the word needs two memory cycles. (The course slides say two bytes fall in the same module; they do not.)
+If all four modules are enabled together, with a 32-bit data bus ($D_{31}$–$D_0$), the four bytes of a word are transferred in one memory cycle. This is the reason for word alignment in MIPS32: a word starting at an address divisible by 4 has its bytes (0, 1, 2, 3), (4, 5, 6, 7), … in four different modules. A misaligned word such as (1, 2, 3, 4) still has its bytes in four different modules (M1, M2, M3, M0), but byte 4 is in the next row: it needs a different $A_{31}$–$A_2$, which all the modules share, so the word needs two memory cycles.
 
 ## Memory Hierarchy and Cache Memory
 
 ### Memory Hierarchy
 
-Fast memory technology is more expensive per bit than slower memory.
-
-- **SRAM:** very fast but expensive (6 transistors per bit), with limited packing density.
-- **DRAM:** slower than SRAM but much cheaper (1 transistor per bit); requires periodic refreshing.
-- **Flash:** non-volatile (floating-gate MOS transistors); slower than DRAM, with higher density and lower cost per bit.
-- **Magnetic disk:** very low cost per bit, but much slower than DRAM and flash, since it has mechanical moving parts.
+Fast memory technology is more expensive per bit than slower memory: SRAM is the fastest and most expensive, followed by DRAM, flash and magnetic disk.
 
 So the memory system is organized as a **hierarchy**: a small amount of fast memory, a larger amount of medium-speed memory, and a large amount of slow memory. Each level holds a subset of the data in the level below it, and the whole address space is in the largest, slowest level. Moving away from the processor, the size increases, the cost per bit decreases and the speed decreases.
 
@@ -2124,13 +2098,9 @@ $$\text{index bits} + \text{offset bits} \le \text{page-offset bits} \quad\Longl
 
 The organization of a magnetic disk (platters, tracks, sectors, cylinders), the disk access time and disk scheduling are covered in [Part II](/posts/computer-systems-2/#mass-storage-structure). The sector is the smallest unit that can be read or written.
 
-> **Note.** One track passes under the head in one **full** rotation, not in the average rotational delay. At 7200 rpm a rotation takes 60/7200 s = 8.33 ms, so a track of 32 KB gives 32 KB / 8.33 ms ≈ 3,840 KB/s.
-
 #### Solid-State Drives
 
 A **solid-state drive (SSD)**, or flash drive, is non-volatile, uses little power, is faster than a hard disk, and allows random access. Data is written in blocks (an erase followed by a write).
-
-A flash cell is a **floating-gate MOSFET** (metal–oxide–semiconductor field-effect transistor): a MOS transistor whose gate is electrically isolated by an insulator, so the charge on it remains for a long time. The charge is controlled by the voltage on the control gate, and its presence or absence represents 0 or 1. To read a bit, a voltage $V_{\text{read}}$ is applied to the control gate and the drain current is measured: a programmed cell needs a higher control-gate voltage to conduct, so it gives (almost) no current.
 
 In NAND flash, a page is read or written, and a block (a set of pages) is erased; a block must be erased before it is written. A cell can be erased and written only a limited number of times (typically about $10^5$), so **wear leveling** distributes the writes evenly over the whole array.
 
@@ -2406,27 +2376,11 @@ Data rates are taken with 1 KB = 1000 B.
 
 <div class="example">
 
-2048 bytes are read in programmed I/O mode with a 32-bit bus. Each interrupt takes 4 μs to service (transferring 32 bits). How much CPU time is needed?
-
-</div>
-
-$2048/4 = 512$ interrupts, so $512 \times 4\ \mu\text{s} = 2048\ \mu\text{s} \approx 2.05$ ms.
-
-<div class="example">
-
 A DMA module transfers bytes from a device at 76800 bit/s. The CPU fetches 2 million 32-bit instructions per second. How much is the processor slowed down?
 
 </div>
 
 The device delivers $76800/8 = 9600$ bytes/s, and each byte takes one memory cycle. The CPU uses $2 \times 10^6$ memory cycles per second for instruction fetches, so the slowdown is $9600/(2 \times 10^6) = 0.48\%$.
-
-<div class="example">
-
-A DMA controller transfers 32-bit words to memory by cycle stealing. The words are assembled from a device that sends 2400 bytes/s. The CPU executes $10^6$ instructions per second. How much is the CPU slowed down?
-
-</div>
-
-$2400/4 = 600$ words/s, i.e. 600 stolen cycles per second, so the slowdown is $600/10^6 = 0.06\%$.
 
 <div class="example">
 
@@ -2459,14 +2413,6 @@ A device of 20 KB/s transfers data byte by byte. The interrupt overhead is 6 μs
 </div>
 
 With busy waiting, the CPU is occupied for the whole transfer. With interrupts, it is occupied for $20\,000 \times 6\ \mu\text{s} = 0.12$ s per second of transfer. So the gain is at least $1/0.12 \approx 8.3$.
-
-### Device Interfacing Examples
-
-**Keyboard.** A keyboard is a set of push-button switches. With one key per port line, $N$ keys need $N$ lines; arranged as a matrix, they need $2\sqrt{N}$ lines.
-
-- To detect a key press, all rows are set to 0 and the columns are read; if any column bit is 0, a key is pressed.
-- To find which key (**keyboard scanning**), one row at a time is set to 0 and the columns are checked, giving the row and column of the key.
-- For interrupt-driven operation, the rows are grounded through AND gates with a control input set to 0, and the column lines go to a NAND gate whose output is connected to INTR, so a key press raises an interrupt. In the ISR the control input is set to 1 and the keyboard is scanned.
 
 ### Buses
 
@@ -2501,19 +2447,9 @@ For example, with three masters where master 1 has the highest priority: master 
 
 ### Universal Serial Bus
 
-USB connects almost all kinds of peripherals (keyboard, mouse, printer, disks, cameras, phones). It replaced the variety of connectors and simplified the software configuration of devices.
-
-Data is sent serially with differential NRZI (non-return-to-zero inverted) encoding: a 0 is sent as a change of signal level and a 1 as no change. **Bit stuffing** guarantees a minimum frequency of transitions: a 0 is inserted after every six consecutive 1s, e.g. `1101 1111 1101 0100` → `1101 1111 10101 0100`.
-
-USB uses a **tiered star topology**: all devices are connected to a root hub, through hubs, up to 127 devices. The cable has 4 wires (power, ground and two differential signal lines). USB is a **polled bus**: all transactions are initiated by the host.
+USB is a serial bus that connects almost all kinds of peripherals. It uses a **tiered star topology**: up to 127 devices are connected to a root hub, through hubs. It is a **polled bus**: the **host** (usually the computer) initiates all transactions, a **hub** detects new devices and repeats the signals, and a **device** only responds.
 
 {{< figure src="/images/computer-systems/computer-architecture/input_output_organization/usb_tiered_star_topology.svg" alt="USB tiered star topology" width="560px" class="fig" caption="USB tiered star topology." >}}
-
-- **Host:** controls the system (usually the computer) and contains the software drivers that schedule transactions and read the device configurations. Its physical interface to the root hub is the host controller.
-- **Hub:** detects new devices and keeps their status, acts as a repeater for the signals, and isolates the devices electrically, so malfunctioning devices can be removed and slower devices put on a separate branch.
-- **Device:** a slave that only responds to reads and writes and never initiates them. It contains registers with its configuration information.
-
-The client software decides what data to transfer, the USB system software schedules when and how often, and the host controller composes and regulates the transfers.
 
 ## Parallel Architectures
 

@@ -493,6 +493,22 @@ CUDA_CHECK(cudaDeviceSynchronize());     // errors during execution
 <figcaption>Checking CUDA errors. The <code>cudaDeviceSynchronize()</code> is for debugging; in production code the next synchronizing call reports execution errors.</figcaption>
 </figure>
 
+**Compute Sanitizer**, included in the CUDA toolkit, finds errors in memory use and synchronization while the program runs [[15]](#ref-15):
+
+<figure class="table split-1">
+<figcaption>The tools of Compute Sanitizer.</figcaption>
+
+| Tool | Finds |
+|:--|:--|
+| `memcheck` | out-of-bounds and misaligned accesses to global, local and shared memory; memory leaks |
+| `racecheck` | races between threads on **shared** memory, such as a missing `__syncthreads()` |
+| `initcheck` | reads of global memory that was never written |
+| `synccheck` | invalid use of `__syncthreads()` and `__syncwarp()` |
+
+</figure>
+
+It is run as `compute-sanitizer --tool racecheck ./app` (the default tool is `memcheck`). Compiling with `-lineinfo` lets it name the source line of an error. `memcheck` should be run first, since `initcheck` and `synccheck` do not check for memory access errors.
+
 
 ## CUDA Threads
 
@@ -961,8 +977,6 @@ In the register example above, the occupancy drops from $48/48 = 100\%$ to $40/4
 
 A CUDA kernel runs correctly on any CUDA device, but its speed varies greatly with the resource constraints of each device. Different constraints dominate in different applications, and performance can often be improved, sometimes dramatically, by **trading one resource for another**. This works only if the constraint relieved was the one limiting performance and the one made worse does not hurt parallel execution; without understanding these constraints, performance tuning is guesswork.
 
-The measurements in this chapter were made on my RTX 3060 Laptop GPU with CUDA 12.6 (`nvcc -O3 -arch=sm_86`). For reference, a kernel of independent FMAs reached **9.9 TFLOPS**, a device-to-device copy **311 GB/s** (93% of the 336 GB/s peak), and cuBLAS `sgemm` on 2048 × 2048 matrices **6.6 TFLOPS**.
-
 ### More on Thread Execution
 
 Conceptually, threads in a block can execute in any order with respect to each other, and barrier synchronization must be used whenever all threads must finish a phase before any begins the next. The correctness of a kernel should not depend on some threads executing in synchrony. However, for hardware cost reasons, CUDA devices do **bundle threads for execution** into warps, and this makes certain code constructs slow. It pays to rewrite them in equivalent forms that perform better.
@@ -1061,11 +1075,7 @@ A small change of algorithm reduces the divergence. Instead of adding neighbours
 
 The `if` statement is still there and the same number of threads execute line 8 in each iteration, so why is it faster? The difference is in **which** threads execute it. In the first iteration with 512 elements, threads 0–255 add and threads 256–511 do not; since a warp is 32 consecutive threads, warps 0–7 all add and warps 8–15 all skip. **All threads of each warp take the same path, so there is no divergence**, and the idle warps finish at once. Divergence remains only in the last 5 iterations, when 16, 8, 4, 2 and 1 threads add.
 
-<div class="example">
-
-Measured on the RTX 3060 with $2^{24}$ elements in sections of 512: the interleaved kernel takes 0.95 ms and the contiguous one 0.61 ms, **1.6 times faster**. (The interleaved kernel also pays for the `%` operation and for shared memory bank conflicts.)
-
-</div>
+The interleaved kernel has two more costs: the `%` operation, and bank conflicts in shared memory ([Shared Memory Bandwidth](#shared-memory-bandwidth)).
 
 #### Warp-Level Primitives
 
@@ -1167,11 +1177,7 @@ In the favourable pattern, the loop makes the threads of a warp read the 0th ele
 
 In the unfavourable pattern, each thread steps through the elements of a row, so in the first iteration T(0)–T(3) read M<sub>0,0</sub>, M<sub>0,1</sub>, M<sub>0,2</sub>, M<sub>0,3</sub>, which are `Width` (here 4) locations apart, and the hardware cannot coalesce them. With 4-byte floats and a large `Width`, every thread of the warp touches a different 32-byte sector, so a warp moves $32 \times 32 = 1024$ bytes to use 128: 12.5% efficiency.
 
-<div class="example">
-
-Measured on the RTX 3060 with a 4096 × 4096 matrix: 4096 threads each summing a column (pattern B) read at **318 GB/s**, and each summing a row (pattern A) at **126 GB/s**. Without caches, pattern A would deliver about 12.5% of the bandwidth; the L1 and L2 caches recover part of it, since each sector fetched for one iteration also holds the elements of the next seven.
-
-</div>
+The L1 and L2 caches recover part of the loss in the unfavourable pattern, since each sector fetched for one iteration also holds the elements of the next seven.
 
 If an algorithm must iterate along rows, shared memory can make the accesses coalesced, as in tiled matrix multiplication. Each thread reads a row of Md, which cannot be coalesced, but the threads of a block first load the tiles cooperatively into shared memory, and the load can be arranged to be coalesced. Once the data are in shared memory, they can be read along rows or columns without penalty, because shared memory is on-chip and does not need coalescing.
 
@@ -1183,6 +1189,28 @@ In the tiled kernel ([Fig. 5.7 version](#a-strategy-for-reducing-global-memory-t
 - **Line 10**, `Nd[(m*TILE_WIDTH + ty)*Width + Col]`: all terms are the same for the threads of a warp except the `tx` inside `Col`, so again adjacent threads read adjacent elements of a row: coalesced.
 
 Lines 5, 6, 9 and 10 form a common pattern for loading matrix tiles into shared memory. In the dot-product loop (lines 12–13), the threads of a warp do not read consecutive locations of Mds, which does not matter because Mds is in shared memory. (Shared memory has its own rule, the bank rule of [Shared Memory Bandwidth](#shared-memory-bandwidth).)
+
+#### Data Layout: AoS and SoA
+
+How the fields of a record are laid out also decides whether accesses coalesce.
+
+<div class="definition">
+
+An **array of structures (AoS)** stores all the fields of one element together: `p[i].x`. A **structure of arrays (SoA)** stores each field in an array of its own: `p.x[i]`.
+
+</div>
+
+```c
+struct Point { float x, y, z; };          // AoS: x y z x y z x y z ...
+Point* p;           p[i].x = 1.0f;
+
+struct Points { float *x, *y, *z; };      // SoA: x x x ... y y y ... z z z ...
+Points q;           q.x[i] = 1.0f;
+```
+
+When the threads of a warp all access field `x`, in AoS the values are one structure apart, so the sectors fetched also hold `y` and `z`, which this access does not use. In SoA the values are consecutive, and the access is coalesced. For such accesses, data in global memory should be stored as SoA [[16]](#ref-16).
+
+Constant memory can favour the opposite layout. There, all threads of a warp read the **same** element, so keeping its fields together lets one cache entry serve them all, as in the [MRI case study](#step-2-getting-around-the-memory-bandwidth-limitation).
 
 ### Shared Memory Bandwidth
 
@@ -1373,7 +1401,7 @@ Kernels launched without a stream go to the **default stream**. In its legacy be
 
 An **event** is a marker recorded in a stream with `cudaEventRecord(ev, stream)`; it completes when all work issued to the stream before it has completed. Events are used to:
 
-- **time** device work: record one event before and one after, then `cudaEventElapsedTime(&ms, start, stop)` gives the time between them in milliseconds (this is how the measurements of this chapter were made);
+- **time** device work: record one event before and one after, then `cudaEventElapsedTime(&ms, start, stop)` gives the time between them in milliseconds;
 - **order streams**: `cudaStreamWaitEvent(stream2, ev)` makes later work in `stream2` wait until `ev` completes, without blocking the host;
 - **wait on the host**: `cudaEventSynchronize(ev)` blocks the host until `ev` completes.
 
@@ -1420,11 +1448,7 @@ The loop in (a) needs, per iteration, the floating-point multiply-add, two addre
 
 **Loop unrolling** (b) expresses the whole dot product of a tile as one long multiply-add expression. This removes the branch and the counter update, and since the indices are now constants, the compiler can use the offset field of the load instructions instead of address arithmetic. Compilers now unroll loops with constant trip counts automatically, and `#pragma unroll` asks for it explicitly.
 
-<div class="example">
-
-Measured on the RTX 3060 with 16 × 16 tiles: the tiled kernel with the loop kept (`#pragma unroll 1`) runs at 777 GFLOPS, and fully unrolled at **1170 GFLOPS**, 51% faster.
-
-</div>
+**Double-precision constants** add hidden instructions. In C++, a constant without a suffix, such as `0.1`, is a `double`. In `x[i] = x[i] * 0.1 + 1.0`, the compiler must convert `x[i]` to double precision, compute in double precision, and convert the result back. Writing `0.1f` and `1.0f` keeps the whole expression in single precision. For the same reason, single-precision code should call the single-precision math functions, such as `sinf()` and `sqrtf()` [[17]](#ref-17).
 
 ### Thread Granularity
 
@@ -1434,23 +1458,45 @@ In the tiled matrix multiplication, each thread computes one Pd element. Blocks 
 
 {{< figure src="/images/computer-systems/gpu-computing/performance_considerations/increased_thread_granularity_rectangular_tiles.svg" alt="Increased thread granularity with rectangular tiles" width="530px" class="fig" caption="Increased thread granularity: merging the two blocks that compute horizontally adjacent Pd tiles lets the Md tiles be loaded once for both; each thread now computes two Pd elements (after Kirk &amp; Hwu, Fig. 6.15)." >}}
 
-The downside is that the new kernel uses more registers and shared memory, so fewer blocks may fit in an SM, and it halves the number of blocks, which may leave too little parallelism for small matrices. For 2048 × 2048 matrices, combining four horizontally adjacent tiles was the best of the variants measured below (as it was on the first CUDA GPUs).
+The downside is that the new kernel uses more registers and shared memory, so fewer blocks may fit in an SM, and it halves the number of blocks, which may leave too little parallelism for small matrices.
 
-### Measured Performance
+### Finding the Bottleneck
 
-The figure below shows the combined effect of tiling, loop unrolling, data prefetching and thread granularity on a 2048 × 2048 matrix multiplication on the RTX 3060.
+An optimization helps only if it relieves the resource that limits the kernel, so the first step is to find that resource. A kernel is limited in one of three ways [[16]](#ref-16):
 
-{{< figure src="/images/computer-systems/gpu-computing/performance_considerations/measured_performance_matrix_multiplication_variants_rtx.svg" alt="Measured performance of matrix multiplication variants on the RTX 3060" width="700px" class="fig" caption="Measured performance of the tiled matrix multiplication of two 2048 × 2048 matrices on my RTX 3060 Laptop GPU, for tile sizes, granularity (1 × <i>G</i>: each thread computes <i>G</i> Pd elements in <i>G</i> horizontally adjacent tiles), loop unrolling and prefetching (replaces Kirk &amp; Hwu, Fig. 6.16, which was measured on the first CUDA GPU). CUDA 12.6, <code>nvcc -O3 -arch=sm_86</code>; each value is the mean of 10 runs." >}}
+<figure class="table split-1">
+<figcaption>What limits a kernel, and what to do about it.</figcaption>
 
-Five observations:
+| Limit | Meaning | What helps |
+|:--|:--|:--|
+| Compute bound | the arithmetic units are busy | fewer instructions ([Instruction Mix](#instruction-mix)), lower precision, fast math functions, [tensor cores](#reduced-precision-formats-and-tensor-cores) |
+| Bandwidth bound | the memory system is busy | [tiling](#a-strategy-for-reducing-global-memory-traffic), [coalescing](#global-memory-bandwidth), smaller data types, merging kernels that read the same data |
+| Latency bound | neither is busy, because the warps are waiting | more [occupancy](#calculating-occupancy), more [independent instructions](#instruction-level-parallelism) per thread |
 
-1. **The caches do much of the work for small tiles.** The untiled kernel already reaches 868 GFLOPS, ten times the 84 GFLOPS that DRAM bandwidth would allow at CGMA 1.0, because the L1 and L2 caches serve most of the repeated loads. (On the first CUDA GPUs, which had no such caches, it ran at a few percent of peak.) Tiling alone, with unrolling, raises it to 1170 GFLOPS (1.35×).
-2. **Unrolling matters for all tile sizes**, by 20–50%, because the RTX 3060 has so much more arithmetic per unit of instruction issue and memory bandwidth.
-3. **Granularity helps steadily**: 1 × 2 and 1 × 4 raise the 16 × 16 kernel from 1170 to 1352 and about 1500 GFLOPS. Coarser threads need more registers, but with 64K registers per SM even 1 × 4 with prefetching fits.
-4. **Prefetching helps only where few warps are resident.** With 16 × 16 tiles, 48 warps per SM hide the latency anyway, and prefetching changes nothing. With 32 × 32 tiles only one block fits in an SM, so all warps of the SM wait at the same barriers, and prefetching gains 23% (1060 to 1303 GFLOPS).
-5. **The best combination is still far from the peak**: 1.5 TFLOPS, 15% of the measured 9.9 TFLOPS. cuBLAS reaches 6.6 TFLOPS by carrying these same techniques much further: each thread computes a block of 8 × 8 or more outputs held in registers, loads are vectorized, and tiles are double-buffered in shared memory.
+</figure>
 
-As techniques are combined, they interact by using up resources the others need, and the right combination makes a large difference: here the tiled kernel went from 646 GFLOPS (8 × 8 tiles, no other optimization) to about 1.5 TFLOPS. The programmer usually has to try the combinations and pick the fastest, which is labour-intensive; this search can be automated (Ryoo et al. [[4]](#ref-4)), and it is why libraries such as cuBLAS exist.
+The profiler **Nsight Compute** measures this for each kernel [[18]](#ref-18). Its report is read from the top down:
+
+1. **GPU Speed of Light** gives the achieved compute and memory throughput as a percentage of the hardware maximum. A high value for one of them points to a compute or bandwidth limit.
+2. **Compute Workload Analysis** and **Memory Workload Analysis** show which pipeline or which part of the memory system is close to its limit.
+3. **Scheduler Statistics** shows how often a scheduler had no warp ready to issue. Many skipped issue slots mean that latency is not being hidden.
+4. **Source Counters** gives the reasons why warps stalled. Some stalls are unavoidable, and they matter only if the schedulers fail to issue every cycle.
+
+For a bandwidth-bound kernel, compare the bytes it **requests** with the bytes actually **moved**. A large difference means that bandwidth is lost to uncoalesced accesses [[17]](#ref-17).
+
+Profile with realistic input sizes, since an unrealistic workload can point to the wrong function [[17]](#ref-17).
+
+### Combining the Optimizations
+
+Tiling, loop unrolling, thread granularity and prefetching affect each other when they are used together in the matrix multiplication:
+
+1. **The caches already do part of the work of tiling.** Even the untiled kernel exceeds the limit set by DRAM bandwidth at a CGMA ratio of 1.0, because the L1 and L2 caches serve many of the repeated loads. Tiling still improves on this. The first CUDA GPUs had no such caches, so tiling mattered far more on them.
+2. **Unrolling helps at every tile size**, because it removes loop instructions whatever the tile size is.
+3. **Coarser threads help** as long as their extra registers still fit in the SM.
+4. **Prefetching helps only where few warps are resident.** With 16 × 16 tiles, the SM is full of warps, which hide the latency anyway. With 32 × 32 tiles, only one block fits in an SM, so all its warps wait at the same barriers, and prefetching gives them work to do while the next tile loads.
+5. **Even the best combination stays far below the peak.** Libraries such as cuBLAS carry the same techniques much further: each thread computes a whole block of outputs held in registers, loads are vectorized, and tiles are double-buffered in shared memory.
+
+The techniques interact because each uses up resources that the others need. The programmer usually has to try the combinations and pick the fastest, which is labour-intensive; this search can be automated (Ryoo et al. [[4]](#ref-4)), and it is why libraries such as cuBLAS exist.
 
 
 ## Floating-Point Considerations
@@ -1833,7 +1879,7 @@ __global__ void stencil_3D(const float* in, float* out, unsigned int N) {
 }
 ```
 
-It does 13 floating-point operations for 7 loads, about 0.46 operations per byte. A tiled version loads a $T^3$ input tile (the output tile plus a one-point halo) into shared memory, synchronizes, and lets the inner $(T-2)^3$ threads compute, exactly like the 2D convolution. Its halo is a large fraction of the tile. A cube of threads has at most 1024 threads, so $T \le 10$, and $T = 8$ is the convenient power of two; with $T = 8$ and order 1, only $6^3 = 216$ of the 512 loaded points are computed: 58% of the loaded data are halo, and the operation-to-load ratio of a 7-point stencil (13 operations per point) is only $216 \times 13 / 512 = 5.5$ operations per load, well below the ideal 13.
+It does 8 floating-point operations (2 multiplications and 6 additions) for 7 loads, about 0.29 operations per byte. A tiled version loads a $T^3$ input tile (the output tile plus a one-point halo) into shared memory, synchronizes, and lets the inner $(T-2)^3$ threads compute, exactly like the 2D convolution. Its halo is a large fraction of the tile. A cube of threads has at most 1024 threads, so $T \le 10$, and $T = 8$ is the convenient power of two; with $T = 8$ and order 1, only $6^3 = 216$ of the 512 loaded points are computed: 58% of the loaded data are halo, and the operation-to-load ratio (8 operations per point) is only $216 \times 8 / 512 = 3.4$ operations per load, well below the ideal 8.
 
 **Thread coarsening** (giving each thread the work of several threads, so that data loaded once serve all of it) solves this along z. The block is a 2D tile of $T \times T$ threads, and each thread computes a whole column of outputs along z, iterating over the planes. [[6]](#ref-6) At each step, only the current plane (which needs its x and y neighbours from other threads) is in shared memory; the planes below and above are needed only by the same thread, so they are kept in **registers** (*register tiling*). [[7]](#ref-7) After each step, the planes rotate: the current plane becomes the lower, the upper becomes the current, and the next plane is loaded.
 
@@ -3170,3 +3216,11 @@ The lesson is that, given a decomposition, the programmer chooses among algorith
 13. <span id="ref-13"></span>Jia, Zhe, Marco Maggioni, Benjamin Staiger, and Daniele P. Scarpazza. *Dissecting the NVIDIA Volta GPU Architecture via Microbenchmarking*. Technical report, 2018. [https://arxiv.org/abs/1804.06826](https://arxiv.org/abs/1804.06826).
 
 14. <span id="ref-14"></span>Harris, Mark, Shubhabrata Sengupta, and John D. Owens. "Parallel Prefix Sum (Scan) with CUDA." In *GPU Gems 3*, Chapter 39. Addison-Wesley, 2007. [https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch39.html](https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch39.html).
+
+15. <span id="ref-15"></span>NVIDIA. *Compute Sanitizer* documentation. [https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html](https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html).
+
+16. <span id="ref-16"></span>Elafrou, Athena, and Guillaume Thomas Collignon. *Introduction to CUDA Performance Optimization*. NVIDIA, 2024. [https://developer.nvidia.com/blog/wp-content/uploads/2024/08/CUDA-Programming-and-Optimization.pdf](https://developer.nvidia.com/blog/wp-content/uploads/2024/08/CUDA-Programming-and-Optimization.pdf).
+
+17. <span id="ref-17"></span>NVIDIA. *CUDA C++ Best Practices Guide*, release 13.5. [https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/).
+
+18. <span id="ref-18"></span>NVIDIA. *Nsight Compute Profiling Guide*. [https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html).

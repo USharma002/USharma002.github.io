@@ -3,7 +3,7 @@ author: ["Utkarsh Sharma"]
 title: "Computer Systems I: Digital Electronics"
 date: "2026-11-03T10:00:00"
 description: "Lecture notes on digital electronics, from Boolean algebra to flip-flops and counters."
-summary: "Part I of the Computer Systems series: digital electronics (Boolean algebra, duality, canonical forms, K-maps, NAND/NOR implementation, hazards), decoders, encoders and multiplexers, number systems and codes, number representation, adders, multiplication and Booth's algorithm, IEEE 754 floating point, latches and flip-flops, registers, counters and state machines."
+summary: "Part I of the Computer Systems series: digital electronics (Boolean algebra, duality, canonical forms, K-maps, the tabular method, NAND/NOR implementation, hazards), decoders, encoders and multiplexers, number systems and codes, number representation, adders, ALU design, multiplication and Booth's algorithm, IEEE 754 floating point, latches and flip-flops, registers, counters and state machines."
 tags: ["Digital Electronics", "Digital Logic"]
 categories: ["Computer Systems"]
 series: ["Computer Systems"]
@@ -319,6 +319,60 @@ All rows with $P' = 1$ (i.e. $P = 0$) are 1, plus the cell where $P = 1$ and $QR
 
 $$F = \sum m(0, 1, 2, 3, 7) = \prod M(4, 5, 6)$$
 
+### Tabular Method (Quine–McCluskey)
+
+Finding the best groups on a K-map depends on recognizing patterns, which is hard with six or more variables. The *tabular method* is a step-by-step procedure that works for any number of variables [[2]](#ref-2). It has two parts: find all the prime implicants, then select a smallest set of them that covers the function.
+
+**Finding the prime implicants**
+
+1. Write the minterms in binary and group them by their number of 1s.
+2. Compare each term with those of the next group. If two terms differ in exactly one bit, combine them, put a dash in that position, and tick (✓) both.
+3. Repeat with the new terms, combining only terms that have their dashes in the same positions, until nothing more combines.
+4. The terms left without a tick are the prime implicants.
+
+<div class="example">
+
+Minimize $F(w, x, y, z) = \sum m(1, 4, 6, 7, 8, 9, 10, 11, 15)$ [[2]](#ref-2).
+
+</div>
+
+<figure class="table split-1 split-2 split-3">
+<figcaption>Finding the prime implicants. Terms without a tick are prime.</figcaption>
+
+| 1s | Minterms | Pairs | Fours |
+|:-:|:--|:--|:--|
+| 1 | 1: $\texttt{0001}$&nbsp;✓<br>4: $\texttt{0100}$&nbsp;✓<br>8: $\texttt{1000}$&nbsp;✓ | 1, 9: $\texttt{-001}$<br>4, 6: $\texttt{01-0}$<br>8, 9: $\texttt{100-}$&nbsp;✓<br>8, 10: $\texttt{10-0}$&nbsp;✓ | 8, 9, 10, 11: $\texttt{10--}$ |
+| 2 | 6: $\texttt{0110}$&nbsp;✓<br>9: $\texttt{1001}$&nbsp;✓<br>10: $\texttt{1010}$&nbsp;✓ | 6, 7: $\texttt{011-}$<br>9, 11: $\texttt{10-1}$&nbsp;✓<br>10, 11: $\texttt{101-}$&nbsp;✓ | |
+| 3 | 7: $\texttt{0111}$&nbsp;✓<br>11: $\texttt{1011}$&nbsp;✓ | 7, 15: $\texttt{-111}$<br>11, 15: $\texttt{1-11}$ | |
+| 4 | 15: $\texttt{1111}$&nbsp;✓ | | |
+
+</figure>
+
+A 1 stands for the variable, a 0 for its complement, and a dash means that the variable is absent. The six prime implicants are $\bar x \bar y z$, $\bar w x \bar z$, $\bar w x y$, $xyz$, $wyz$ and $w \bar x$.
+
+**Selecting the prime implicants.** Draw a table with a row for each prime implicant and a column for each minterm, and mark the minterms that each one covers. If a column has a single mark, the prime implicant in that row is **essential** (†).
+
+<figure class="table split-1">
+<figcaption>Prime-implicant table.</figcaption>
+
+| Prime implicant | 1 | 4 | 6 | 7 | 8 | 9 | 10 | 11 | 15 |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| $\bar x \bar y z$ † | × | | | | | × | | | |
+| $\bar w x \bar z$ † | | × | × | | | | | | |
+| $\bar w x y$ | | | × | × | | | | | |
+| $xyz$ | | | | × | | | | | × |
+| $wyz$ | | | | | | | | × | × |
+| $w \bar x$ † | | | | | × | × | × | × | |
+
+</figure>
+
+Columns 1, 4, 8 and 10 have a single mark, so $\bar x \bar y z$, $\bar w x \bar z$ and $w \bar x$ are essential. They leave only minterms 7 and 15, and $xyz$ covers both:
+
+$$F = \bar x \bar y z + \bar w x \bar z + w \bar x + xyz$$
+
+- **Don't-cares** are included when finding the prime implicants, but get no column in the prime-implicant table, since they do not have to be covered.
+- **For a minimal POS**, apply the method to the 0s of $F$ to get $\bar F$, then complement it.
+
 ### Properties of XOR
 
 $$
@@ -348,15 +402,7 @@ $$\bar x = \overline{x \cdot x}, \qquad xy = \overline{\overline{xy}}, \qquad x 
 
 and likewise NOR. A single gate that is complete on its own is called *universal*.
 
-**Test (Post's theorem, 1941).** A set is complete exactly when, for each of these five properties, at least one of its operations does **not** have it [[7]](#ref-7):
-
-- *preserves 0*: $f(0, \ldots, 0) = 0$;
-- *preserves 1*: $f(1, \ldots, 1) = 1$;
-- *monotone*: changing an input from 0 to 1 never changes the output from 1 to 0;
-- *self-dual*: $f^D = f$ (see [Self-Dual Functions](#self-dual-functions));
-- *affine*: each input either always affects the output or never does, e.g. an XOR (parity) of some of the inputs; NOT is affine too.
-
-For example $\{\text{AND}, \text{OR}\}$ is not complete: both are monotone, so NOT can never be built. NAND breaks all five properties at once, which is why it is universal: $\overline{0 \cdot 0} = 1$, $\overline{1 \cdot 1} = 0$ (so it is also not monotone), its dual is NOR, and $x$ affects $\overline{xy}$ only when $y = 1$.
+For example $\{\text{AND}, \text{OR}\}$ is not complete: with either operation, changing an input from 0 to 1 never changes the output from 1 to 0, so NOT can never be built.
 
 Since NAND and NOR are universal, any SOP can be built from NAND gates alone, and any POS from NOR gates alone. The trick is to add pairs of bubbles (inversions), since $\bar{\bar x} = x$, and then use these equivalences (De Morgan's laws in gate form):
 
@@ -853,14 +899,6 @@ A *half adder* adds two bits $a$ and $b$, giving a sum $S$ and a carry $C$. It i
 
 </figure>
 
-<figure class="fig">
-<div class="figrow">
-{{< kmap rowvar="a" colvar="b" rows="0,1" cols="0,1" idx="0,1;2,3" cells="0,1;1,0" groups="0,1,1,1;1,0,1,1" >}}
-{{< kmap rowvar="a" colvar="b" rows="0,1" cols="0,1" idx="0,1;2,3" cells="0,0;0,1" groups="1,1,1,1" >}}
-</div>
-<figcaption>K-maps for $S$ (left, no two 1s are adjacent) and $C$ (right).</figcaption>
-</figure>
-
 $$S = a \oplus b = \bar a b + a \bar b, \qquad C = ab$$
 
 {{< figure src="/images/computer-systems/digital-electronics/adders/half_adder_circuit.svg" alt="Half adder circuit" width="360px" class="fig" caption="Half adder: one XOR and one AND gate. Equivalently, $S$ can be built two-level as $\bar a b + a \bar b$ (two ANDs and an OR)." >}}
@@ -996,6 +1034,117 @@ $$\text{Delay} = 2 + 2 + 2 = 6 \text{ unit delays}$$
 For $A - B$ we can add $A$ and $-B$, and in two's complement $-B = \bar B + 1$. Each $B_i$ goes through an XOR with a control bit $K$: $B_i \oplus 0 = B_i$ and $B_i \oplus 1 = \bar B_i$. Feeding $K$ in as $C_0$ supplies the $+1$.
 
 {{< figure src="/images/computer-systems/digital-electronics/adders/4_bit_adder_subtractor_overflow_detection.svg" alt="4-bit adder/subtractor with overflow detection" width="660px" class="fig" caption="4-bit adder/subtractor. $K = 0$ computes $A + B$, $K = 1$ computes $A - B$; overflow is $C_3 \oplus C_4$." >}}
+
+## Arithmetic Logic Unit
+
+<div class="definition">
+
+An *arithmetic logic unit (ALU)* is a combinational circuit that performs a set of arithmetic and logic operations on its operands. With $k$ selection lines it can select up to $2^k$ operations [[2]](#ref-2).
+
+</div>
+
+The ALU is built from identical stages, one per bit, connected through their carries. The design below follows Mano [[2]](#ref-2). Selection line $s_2$ chooses between arithmetic ($s_2 = 0$) and logic ($s_2 = 1$), $s_1 s_0$ choose the operation, and the input carry $C_0 = C_{\text{in}}$ doubles the number of arithmetic operations.
+
+### Arithmetic Section
+
+The adder/subtractor above can do more if its second input is controlled by two lines. Each full adder gets $A_i$ and
+
+$$Y_i = s_0 B_i + s_1 \bar B_i$$
+
+so $Y$ is $0$, $B$, $\bar B$ or all 1s, and the output is $F = A + Y + C_{\text{in}}$:
+
+<figure class="table split-2 split-3">
+<figcaption>Operations of the arithmetic section.</figcaption>
+
+| $s_1$ | $s_0$ | $Y$ | $C_{\text{in}} = 0$ | $C_{\text{in}} = 1$ |
+|:-:|:-:|:-:|:--|:--|
+| 0 | 0 | $0$ | $A$ (transfer) | $A + 1$ (increment) |
+| 0 | 1 | $B$ | $A + B$ (add) | $A + B + 1$ (add with carry) |
+| 1 | 0 | $\bar B$ | $A - B - 1$ (subtract with borrow) | $A - B$ (subtract) |
+| 1 | 1 | all 1s | $A - 1$ (decrement) | $A$ (transfer) |
+
+</figure>
+
+Adding all 1s decrements $A$ because $n$ ones are $2^n - 1$, so $A + 2^n - 1$ is $A - 1$ once the carry out ($2^n$) is dropped.
+
+### Adding the Logic Operations
+
+Logic operations treat each bit separately. The simplest design builds a separate logic circuit in each stage and uses $s_2$ to select one of the two results:
+
+{{< figure src="/images/computer-systems/digital-electronics/alu_design/one_stage_arithmetic_logic_mux.svg" alt="One ALU stage: an arithmetic circuit and a logic circuit selected by a multiplexer" width="560px" class="fig" caption="One stage of an ALU with separate arithmetic and logic circuits (after Mano, Fig. 9-12)." >}}
+
+A cheaper design reuses the full adder. Its sum output is $F_i = X_i \oplus Y_i \oplus Z_i$, where $Z_i$ is its carry input. If $s_2 = 1$ forces every $Z_i$ to 0, then $F_i = X_i \oplus Y_i$. With $X_i = A_i$ this already gives two logic operations:
+
+- $s_1 s_0 = 01$: $A_i \oplus B_i$ (XOR);
+- $s_1 s_0 = 11$: $A_i \oplus 1 = \bar A_i$ (NOT).
+
+The other two selections give AND and OR if $A_i$ is first ORed with another term:
+
+- $s_1 s_0 = 00$: with $X_i = A_i + B_i$ and $Y_i = 0$, $F_i = A_i + B_i$ (OR);
+- $s_1 s_0 = 10$: with $X_i = A_i + \bar B_i$ and $Y_i = \bar B_i$, $F_i = (A_i + \bar B_i) \oplus \bar B_i = A_i B_i$ (AND).
+
+So each stage is a full adder with the inputs
+
+$$
+\begin{aligned}
+X_i &= A_i + s_2 \bar s_1 \bar s_0 B_i + s_2 s_1 \bar s_0 \bar B_i \\
+Y_i &= s_0 B_i + s_1 \bar B_i \\
+Z_i &= \bar s_2 C_i
+\end{aligned}
+$$
+
+{{< figure src="/images/computer-systems/digital-electronics/alu_design/one_stage_shared_adder.svg" alt="One stage of the ALU built around a full adder" width="560px" class="fig" caption="One stage of the ALU built around a full adder (after Mano, Fig. 9-13). With $s_2 = 0$ it reduces to the arithmetic section." >}}
+
+<figure class="table split-3">
+<figcaption>Logic operations ($s_2 = 1$; $C_{\text{in}}$ has no effect).</figcaption>
+
+| $s_2$ | $s_1$ | $s_0$ | $F$ |
+|:-:|:-:|:-:|:--|
+| 1 | 0 | 0 | $A$ OR $B$ |
+| 1 | 0 | 1 | $A$ XOR $B$ |
+| 1 | 1 | 0 | $A$ AND $B$ |
+| 1 | 1 | 1 | NOT $A$ |
+
+</figure>
+
+### Status Flags
+
+The ALU also sets status bits (*flags*), which are kept in a status register:
+
+- **C** (carry): the carry out of the most significant stage.
+- **S** (sign): the most significant bit of the result.
+- **Z** (zero): 1 if all bits of the result are 0.
+- **V** (overflow): $C_{n-1} \oplus C_n$, as under [Two's Complement Overflow](#twos-complement-overflow).
+
+To compare two numbers, the ALU computes $A - B$ and only the flags are kept:
+
+<figure class="table split-1">
+<figcaption>Comparing $A$ and $B$ from the flags of $A - B$.</figcaption>
+
+| Relation | Unsigned | Signed (two's complement) |
+|:-:|:-:|:-:|
+| $A > B$ | $C \bar Z$ | $\bar Z \, \overline{(S \oplus V)}$ |
+| $A \ge B$ | $C$ | $\overline{S \oplus V}$ |
+| $A < B$ | $\bar C$ | $S \oplus V$ |
+| $A \le B$ | $\bar C + Z$ | $(S \oplus V) + Z$ |
+| $A = B$ | $Z$ | $Z$ |
+
+</figure>
+
+> **Note.** Here $C = 1$ after a subtraction means that there was **no** borrow. Some processors store the complement instead, so that $C = 1$ means a borrow [[2]](#ref-2).
+
+<div class="example">
+
+A 4-bit ALU computes $A - B$ for $A = 1100$ and $B = 0101$. Find the flags, and compare the numbers as unsigned and as signed.
+
+</div>
+
+$$1100 + 1010 + 1 = 1\,0111$$
+
+The result is $0111$, so $S = 0$ and $Z = 0$. The carry out is $C = 1$ and the carry into the sign bit is 0, so $V = 0 \oplus 1 = 1$.
+
+- Unsigned: $C \bar Z = 1$, so $A > B$ $(12 > 5)$.
+- Signed: $S \oplus V = 1$, so $A < B$ $(-4 < 5)$. The true difference, $-9$, does not fit in 4 bits, which is why $V = 1$.
 
 ## Integer Multiplication
 
@@ -1205,20 +1354,7 @@ Represent $-14.25$ in IEEE 754 single precision.
 <figcaption>$-14.25$. Grouped in fours this is $1100\,0001\,0110\,0100\,0000\ldots = \texttt{C1640000}_{16}$.</figcaption>
 </figure>
 
-<div class="example">
-
-Represent $52.21875$ in IEEE 754 single precision.
-
-</div>
-
-$52.21875 = 110100.00111_2 = 1.1010000111_2 \times 2^5$, so $E = 127 + 5 = 132 = 10000100_2$ and $f = 1010000111\,0\ldots0$:
-
-<figure class="fig">
-{{< bits bits="0 10000100 10100001110000000000000" notes="$s = 0$,$E = 132$,$(1).1010000111$" >}}
-<figcaption>$52.21875$ in single precision.</figcaption>
-</figure>
-
-> **Note.** $4096 \times 4096 \times 4096 = 2^{36} = 1.00\ldots0 \times 2^{36}$ is exact. More generally, any 7-digit decimal integer can be represented without loss of precision, since the 24-bit significand covers integers up to $2^{24} \approx 1.6 \times 10^7$.
+> **Note.** Any 7-digit decimal integer can be represented without loss of precision, since the 24-bit significand covers integers up to $2^{24} \approx 1.6 \times 10^7$.
 
 ### Special Values
 
@@ -1344,27 +1480,6 @@ IEEE 754-1985 defined single (32-bit) and double (64-bit) precision. IEEE 754-20
 A terminating decimal fraction need not terminate in binary: $0.1_{10} = 0.0\overline{0011}_2$, so $0.1$ is stored slightly wrong. In double precision, for example, $0.1 + 0.2$ gives $0.30000000000000004$, which is unacceptable for financial calculations. IEEE 754-2008 adds decimal formats, with a decimal significand $f$ and no hidden bit:
 
 $$\text{value} = (-1)^s \times f \times 10^{\,\text{exp} - \text{bias}}$$
-
-<figure class="fig">
-{{< bits bits="s ccccc eeeeee dddddddddddddddddddd" labels="sign,combination,exp. continuation,coefficient" sizes="1,5,6,20" >}}
-<figcaption>32-bit decimal floating point (IEEE 754-2008).</figcaption>
-</figure>
-
-- The 20-bit **coefficient** uses *densely packed decimal*: every 10 bits encode 3 decimal digits ($2^{10} = 1024 \geq 1000$), giving 6 digits.
-- The 5-bit **combination field** supplies one more leading digit (0–9) and the top 2 bits of the exponent, or marks $\infty$ and NaN. This gives 7 significant digits.
-- The exponent's top 2 bits take only the values 00, 01, 10, so with the 6 continuation bits there are $3 \times 2^6 = 192$ exponent values. The largest number is $9.999999 \times 10^{96}$.
-
-<figure class="table">
-<figcaption>Use of the combination bits $b_1 \ldots b_5$.</figcaption>
-
-| Combination bits | Type | Top exponent bits | Leading coefficient digit |
-|:-:|:-:|:-:|:-:|
-| $x\,y\,a\,b\,c$ | finite | $x\,y$ | $0\,a\,b\,c$ (0–7) |
-| $1\,1\,a\,b\,c$ | finite | $a\,b$ | $1\,0\,0\,c$ (8–9) |
-| $1\,1\,1\,1\,0$ | $\infty$ | – | – |
-| $1\,1\,1\,1\,1$ | NaN | – | – |
-
-</figure>
 
 ### Floating-Point Questions
 
@@ -1754,28 +1869,6 @@ We need to count up to 3, so 2 bits are needed for the value. But the three 0s a
 
 <div class="example">
 
-Design a counter for the sequence $0 \to 2 \to 3 \to 1 \to 0$ using T flip-flops.
-
-</div>
-
-<figure class="table split-2 split-4">
-<figcaption>Excitation table.</figcaption>
-
-| $Q_2$ | $Q_1$ | $Q_2^+$ | $Q_1^+$ | $T_2$ | $T_1$ |
-|:-:|:-:|:-:|:-:|:-:|:-:|
-| 0 | 0 | 1 | 0 | 1 | 0 |
-| 1 | 0 | 1 | 1 | 0 | 1 |
-| 1 | 1 | 0 | 1 | 1 | 0 |
-| 0 | 1 | 0 | 0 | 0 | 1 |
-
-</figure>
-
-$$T_1 = \bar Q_2 Q_1 + Q_2 \bar Q_1 = Q_1 \oplus Q_2, \qquad T_2 = \bar Q_2 \bar Q_1 + Q_2 Q_1 = Q_1 \odot Q_2$$
-
-{{< figure src="/images/computer-systems/digital-electronics/sequential_circuit_problems/t_flip_flop_counter_0_2.svg" alt="T flip-flop counter for 0, 2, 3, 1" width="590px" class="fig" caption="The $0 \to 2 \to 3 \to 1$ counter: an XNOR drives $T_2$ and an XOR drives $T_1$." >}}
-
-<div class="example">
-
 Consider the following circuit with a positive-edge-triggered D flip-flop. What is the output sequence on $Y$?
 
 </div>
@@ -1841,4 +1934,3 @@ $$0 \to 1 \to 2 \to 3 \to 4 \to 0 \quad \text{(a mod-5 counter)}$$
 
 6. <span id="ref-6"></span>Lumetta, Steven S. *Static Hazards*. ECE 120: Introduction to Computing, lecture slides, University of Illinois at Urbana-Champaign, 2016. [https://lumetta.web.engr.illinois.edu/120-S19/slide-copies/061-static-hazards.pdf](https://lumetta.web.engr.illinois.edu/120-S19/slide-copies/061-static-hazards.pdf).
 
-7. <span id="ref-7"></span>Sarma, Jayalal. *Lecture 34: Boolean Circuit Model of Computation* (scribe: Rahul CS). CS6840: Advanced Complexity Theory, IIT Madras, 2012. [https://www.cse.iitm.ac.in/~jayalal/teaching/CS6840/2012/lecture34.pdf](https://www.cse.iitm.ac.in/~jayalal/teaching/CS6840/2012/lecture34.pdf).
