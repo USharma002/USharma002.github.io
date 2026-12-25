@@ -87,6 +87,7 @@ summary: "about"
       <p>A differentiable renderer built in PyTorch. Implements automatic differentiation and physically based formulations (like Path Replay Backpropagation) for inverse rendering.</p>
       <div class="about-project-actions">
         <a href="https://github.com/USharma002/nabla-renderer" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://usharma002.github.io/nabla-renderer/" class="about-project-action" target="_blank" rel="noopener">Documentation</a>
         <a href="/posts/intro-to-differentiable-rendering" class="about-project-action">Blog Post</a>
       </div>
     </div>
