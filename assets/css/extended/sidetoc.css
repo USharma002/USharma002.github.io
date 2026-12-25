@@ -110,10 +110,148 @@
     border-radius: 2px;
 }
 
-/* ── Responsive: hide on screens < 1640px ── */
+.toc-toggle,
+.toc-more,
+.toc-backdrop {
+    display: none;
+}
+
+/* ── Responsive: drawer on screens < 1640px ── */
 @media (max-width: 1640px) {
     .agn-sidetoc {
-        display: none !important;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: auto;
+        width: min(350px, 86vw);
+        min-width: 0;
+        max-height: none;
+        padding: 24px 12px 0 20px;
+        display: flex;
+        flex-direction: column;
+        font-size: 0.95em;
+        z-index: 1001;
+        visibility: hidden;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease, visibility 0.22s;
+    }
+    .toc-open .agn-sidetoc {
+        visibility: visible;
+        transform: none;
+    }
+    .agn-sidetoc-links {
+        flex: 1;
+        min-height: 0;
+        max-height: none;
+        border-left: 0;
+        padding: 0 4px 32px 0;
+        overscroll-behavior: contain;
+    }
+    .agn-sidetoc ul,
+    .agn-sidetoc ul ul {
+        margin: 0;
+        padding-left: 0;
+        list-style: none;
+    }
+    .agn-sidetoc ul ul {
+        padding-left: 14px;
+    }
+    .agn-sidetoc li {
+        position: relative;
+        margin: 0;
+    }
+    .agn-sidetoc li.open > ul {
+        display: block;
+    }
+    .agn-sidetoc a {
+        display: block;
+        padding: 6px 40px 6px 0;
+        line-height: 1.4;
+    }
+    .toc-more {
+        display: block;
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 36px;
+        height: 34px;
+        color: var(--secondary);
+    }
+    .toc-more::before {
+        content: "";
+        position: absolute;
+        left: 14px;
+        top: 11px;
+        width: 7px;
+        height: 7px;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+        transition: transform 0.15s ease;
+    }
+    .open > .toc-more::before,
+    a.active ~ .toc-more::before,
+    a.semi_active ~ .toc-more::before {
+        transform: rotate(45deg);
+    }
+
+    .toc-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        right: 30px;
+        bottom: 112px;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--tertiary);
+        color: var(--secondary);
+        z-index: 99;
+        transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    }
+    .toc-toggle:hover {
+        color: var(--primary);
+    }
+    .toc-toggle.away:not(:focus-visible) {
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(12px);
+    }
+
+    .toc-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.22s ease, visibility 0.22s;
+    }
+    .toc-open .toc-backdrop {
+        opacity: 1;
+        visibility: visible;
+    }
+    html.toc-open {
+        overflow: hidden;
+    }
+}
+
+@media (max-width: 450px) {
+    .toc-toggle {
+        top: 9px;
+        right: 14px;
+        bottom: auto;
+    }
+    .toc-toggle.away:not(:focus-visible) {
+        transform: translateY(-12px);
+    }
+}
+
+@media print {
+    .toc-toggle {
+        display: none;
     }
 }
 

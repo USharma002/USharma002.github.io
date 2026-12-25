@@ -18,28 +18,6 @@
   --site-link-hover-glow: rgba(100, 181, 246, 0.2);
 }
 
-/* CV button style is variable-driven so themes can override it centrally. */
-.cv-download-button {
-  display: inline-block;
-  margin-top: 0.5rem;
-  padding: 0.4rem 1.2rem;
-  border-radius: 9999px;
-  border: 1px solid var(--site-link-color);
-  background-color: transparent;
-  color: var(--site-link-color);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 600;
-  transition: background-color 0.2s ease;
-}
-
-.cv-download-button:hover,
-.cv-download-button:focus-visible {
-  background-color: var(--site-link-hover-glow);
-  color: var(--site-link-color);
-  text-decoration: none;
-}
-
 /* About page project actions styled as compact publication-style chips. */
 .about-project-actions {
   display: flex;

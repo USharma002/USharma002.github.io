@@ -18,14 +18,33 @@ summary: "about"
   <p class="profile-title">ML Engineer @ Netradyne<br>M.Tech, IISc Bangalore</p>
   
   <!-- CV Button -->
-  <a href="/CV/CV_Utkarsh_Sharma.pdf" class="cv-download-button">
-    📄 View CV
+  <a href="/CV/CV_Utkarsh_Sharma.pdf" class="about-link">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <path fill="#5b4a9c" d="M0 0h28v28H0z"/>
+      <path fill="#fff" d="M5 5h10v3H5z"/>
+      <path fill="#cfc7ea" d="M5 11h18v1.5H5zM5 14.5h18V16H5zM5 18h18v1.5H5zM5 21.5h11V23H5z"/>
+    </svg>
+    View CV
   </a>
 </div>
 
   <!-- Bio Section -->
   <div class="bio-section">
-    <h3 class="about-h3">About Me</h3>
+    <div class="about-heading">
+      <h3 class="about-h3">About Me</h3>
+      <a href="/about/3d/" class="cornell-icon" aria-label="Explore in 3D" data-label="Explore in 3D">
+        <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true">
+          <path fill="#b9a99f" d="M0 0h44L31 12H13z"/>
+          <path fill="#c0392b" d="M0 0l13 12v19L0 44z"/>
+          <path fill="#5b4a9c" d="M44 0L31 12v19l13 13z"/>
+          <path fill="#e6dad0" d="M13 12h18v19H13z"/>
+          <path fill="#cbbdb2" d="M13 31h18l13 13H0z"/>
+          <path fill="#fffaf0" d="M17 5h10l-1.5 3.5h-7z"/>
+          <path fill="#8d8078" d="M23 19h6v15h-6z"/>
+          <path fill="#4a4144" d="M14 27h8v9h-8z"/>
+        </svg>
+      </a>
+    </div>
     <p class="bio-text">
       ML Engineer at Netradyne. M.Tech from IISc. I work on rendering: physically based and differentiable rendering, path guiding, light transport and inverse graphics.
     </p>
@@ -220,6 +239,47 @@ summary: "about"
 .email-icon { background-color: #EA4335; }
 .github-icon { background-color: #24292f; }
 .dark .github-icon, .dark .github-icon:hover { background-color: #e6e6e6; color: #24292f; }
+
+.about-heading { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem; }
+.about-heading .about-h3 { margin: 0; }
+
+.cornell-icon { position: relative; display: block; flex: none; }
+.cornell-icon svg { display: block; border-radius: 50%; transition: transform 0.2s ease; }
+.cornell-icon:hover svg,
+.cornell-icon:focus-visible svg { transform: scale(1.12); }
+.cornell-icon::after {
+  content: attr(data-label);
+  position: absolute;
+  left: calc(100% + 0.7rem);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.cornell-icon:hover::after,
+.cornell-icon:focus-visible::after { opacity: 1; }
+
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.8rem 0.35rem 0.4rem;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.about-link svg { flex: none; border-radius: 4px; }
+.about-link:hover,
+.about-link:focus-visible { background: var(--tertiary); color: var(--primary); text-decoration: none; }
 
 .about-rule {
   margin: 2.5rem auto 2.5rem;
