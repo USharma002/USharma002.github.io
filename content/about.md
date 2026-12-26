@@ -30,23 +30,9 @@ summary: "about"
 
   <!-- Bio Section -->
   <div class="bio-section">
-    <div class="about-heading">
-      <h3 class="about-h3">About Me</h3>
-      <a href="/about/3d/" class="cornell-icon" aria-label="Explore in 3D" data-label="Explore in 3D">
-        <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true">
-          <path fill="#b9a99f" d="M0 0h44L31 12H13z"/>
-          <path fill="#c0392b" d="M0 0l13 12v19L0 44z"/>
-          <path fill="#5b4a9c" d="M44 0L31 12v19l13 13z"/>
-          <path fill="#e6dad0" d="M13 12h18v19H13z"/>
-          <path fill="#cbbdb2" d="M13 31h18l13 13H0z"/>
-          <path fill="#fffaf0" d="M17 5h10l-1.5 3.5h-7z"/>
-          <path fill="#8d8078" d="M23 19h6v15h-6z"/>
-          <path fill="#4a4144" d="M14 27h8v9h-8z"/>
-        </svg>
-      </a>
-    </div>
+    <h3 class="about-h3">About Me</h3>
     <p class="bio-text">
-      ML Engineer at Netradyne. M.Tech from IISc. I work on rendering: physically based and differentiable rendering, path guiding, light transport and inverse graphics.
+      I work on rendering: physically based and differentiable rendering, path guiding, light transport and inverse graphics. I'm also learning piano and painting.
     </p>
     <div class="social-links">
       <a href="https://www.linkedin.com/in/utkarsh-sharma-83883a216/" class="social-icon linkedin-icon" aria-label="LinkedIn">
@@ -64,6 +50,18 @@ summary: "about"
           <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
         </svg>
       </a>
+      <a href="/about/3d/" class="cornell-icon" aria-label="Explore in 3D" data-label="Explore in 3D">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <path fill="#b9a99f" d="M0 0h44L31 12H13z"/>
+          <path fill="#c0392b" d="M0 0l13 12v19L0 44z"/>
+          <path fill="#5b4a9c" d="M44 0L31 12v19l13 13z"/>
+          <path fill="#e6dad0" d="M13 12h18v19H13z"/>
+          <path fill="#cbbdb2" d="M13 31h18l13 13H0z"/>
+          <path fill="#fffaf0" d="M17 5h10l-1.5 3.5h-7z"/>
+          <path fill="#8d8078" d="M23 19h6v15h-6z"/>
+          <path fill="#4a4144" d="M14 27h8v9h-8z"/>
+        </svg>
+      </a>
     </div>
   </div>
 </section>
@@ -76,29 +74,26 @@ summary: "about"
 
   <!-- Futaba Renderer -->
   <article class="project-container">
-    <div class="project-img-hover project-media">
-      <img src="/images/about/dragon-cbox.png" alt="Dragon Cornell box rendered with Futaba">
-      <img src="/images/about/futaba.gif" alt="Futaba interactive viewer">
+    <div class="project-media">
+      <video class="project-clip" src="/images/about/projects/futaba.mp4" poster="/images/about/projects/futaba.jpg" width="960" height="540" aria-label="Scenes rendered in Futaba: two ships on a whirlpool, Anor Londo at sunset and a cloud" muted loop playsinline preload="none"></video>
     </div>
     <div class="project-body">
       <h4>Futaba Renderer</h4>
       <ul class="project-tags"><li>C++</li><li>CUDA</li><li>OptiX</li></ul>
-      <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX. It reads Mitsuba 3 scenes and checks each feature against Mitsuba 3.</p>
+      <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX. It reads Mitsuba 3 scenes and checks each feature against it.</p>
       <div class="about-project-actions">
         <a href="https://github.com/USharma002/futaba-renderer" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
         <a href="https://usharma002.github.io/futaba-renderer/report.html" class="about-project-action" target="_blank" rel="noopener">Documentation</a>
+        <a href="https://usharma002.github.io/futaba-renderer/gallery.html" class="about-project-action" target="_blank" rel="noopener">Gallery</a>
       </div>
+      <p class="project-credit"><a href="https://disneyanimation.com/resources/clouds/" target="_blank" rel="noopener">Cloud</a> © 2017 Disney (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>), Anor Londo © FromSoftware</p>
     </div>
   </article>
 
   <!-- Nabla Renderer -->
   <article class="project-container">
-    <div class="project-img-hover-split project-media">
-      <div class="split-static">
-        <img src="/images/about/teapot_fd_grad_x_shift_h_0.01.png" alt="Teapot translation gradient" style="clip-path: polygon(0 0, 100% 0, 100% 100%);">
-        <img src="/images/about/teapot_base.png" alt="Teapot base render" style="clip-path: polygon(0 0, 100% 100%, 0 100%);">
-      </div>
-      <img src="/images/about/render_timelapse.gif" alt="Optimization timelapse" class="hover-gif">
+    <div class="project-media">
+      <video class="project-clip" src="/images/about/projects/nabla.mp4" poster="/images/about/projects/nabla.jpg" width="960" height="540" aria-label="The texture of Mars is optimized until the render matches Earth" muted loop playsinline preload="none"></video>
     </div>
     <div class="project-body">
       <h4>Nabla Renderer</h4>
@@ -114,9 +109,8 @@ summary: "about"
 
   <!-- Neural Path Guiding -->
   <article class="project-container">
-    <div class="project-img-hover project-media">
-      <img src="/images/about/neural_path_guiding.png" alt="Neural path guiding">
-      <img src="/images/about/learning_pdf.gif" alt="Learned PDF over training">
+    <div class="project-media">
+      <video class="project-clip" src="/images/about/projects/path-guiding.mp4" poster="/images/about/projects/path-guiding.jpg" width="960" height="540" aria-label="A Cornell box without and with guiding, next to the learned sampling distribution" muted loop playsinline preload="none"></video>
     </div>
     <div class="project-body">
       <h4>Neural Path Guiding</h4>
@@ -131,9 +125,8 @@ summary: "about"
 
   <!-- Scalar Field Reconstructor -->
   <article class="project-container">
-    <div class="project-img-hover project-media">
-      <img src="/images/about/volpath.png" alt="Scalar field reconstruction">
-      <img src="/images/about/volpath.webp" alt="Scalar field reconstruction animation">
+    <div class="project-media">
+      <video class="project-clip" src="/images/about/projects/volpath.mp4" poster="/images/about/projects/volpath.jpg" width="960" height="540" aria-label="A simulated spiral galaxy, reconstructed from particles and volume rendered" muted loop playsinline preload="none"></video>
     </div>
     <div class="project-body">
       <h4>Scalar Field Reconstructor</h4>
@@ -142,14 +135,14 @@ summary: "about"
       <div class="about-project-actions">
         <a href="https://github.com/USharma002/VolPath" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
       </div>
+      <p class="project-credit">Data: <a href="https://www.tng-project.org/" target="_blank" rel="noopener">IllustrisTNG</a></p>
     </div>
   </article>
 
   <!-- Vision Transformer -->
   <article class="project-container">
-    <div class="project-img-hover project-media">
-      <img src="/images/transformer/attention_head_output.png" alt="ViT attention head output">
-      <img src="/images/about/vit.gif" alt="ViT attention animation">
+    <div class="project-media">
+      <video class="project-clip" src="/images/about/projects/vit.mp4" poster="/images/about/projects/vit.jpg" width="960" height="540" aria-label="Attention of a Vision Transformer over photos while it trains" muted loop playsinline preload="none"></video>
     </div>
     <div class="project-body">
       <h4>Vision Transformer Experiments</h4>
@@ -158,6 +151,7 @@ summary: "about"
       <div class="about-project-actions">
         <a href="/posts/transformer-model/" class="about-project-action">Blog Post</a>
       </div>
+      <p class="project-credit">Photos: <a href="https://cs.stanford.edu/~acoates/stl10/" target="_blank" rel="noopener">STL-10</a></p>
     </div>
   </article>
 </section>
@@ -240,9 +234,6 @@ summary: "about"
 .github-icon { background-color: #24292f; }
 .dark .github-icon, .dark .github-icon:hover { background-color: #e6e6e6; color: #24292f; }
 
-.about-heading { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem; }
-.about-heading .about-h3 { margin: 0; }
-
 .cornell-icon { position: relative; display: block; flex: none; }
 .cornell-icon svg { display: block; border-radius: 50%; transition: transform 0.2s ease; }
 .cornell-icon:hover svg,
@@ -292,10 +283,10 @@ summary: "about"
 .bio-text { line-height: 1.7; font-size: 1.05rem; margin-bottom: 1rem; color: var(--content); }
 
 .about-projects { max-width: 800px; margin: 0 auto; padding: 0 2rem; }
-.about-lede { margin: 0 0 2.2rem; color: var(--secondary); line-height: 1.6; }
+.about-lede { margin: 0 0 1.4rem; color: var(--secondary); line-height: 1.6; }
 
-.project-body h4 { margin: 0 0 0.45rem; font-size: 1.1rem; line-height: 1.25; }
-.project-body p { margin: 0.5rem 0 1rem; color: var(--secondary); line-height: 1.55; font-size: 0.97rem; }
+.project-body h4 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.project-body p { width: 100%; margin: 0; color: var(--secondary); line-height: 1.5; font-size: 0.95rem; }
 
 .project-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
 .project-tags li {
@@ -310,44 +301,32 @@ summary: "about"
 
 .project-container {
   display: flex;
-  gap: 2rem;
-  align-items: center;
-  margin-bottom: 2.6rem;
+  gap: 1.5rem;
+  align-items: flex-start;
+  margin-bottom: 1.6rem;
 }
-.project-container .project-body { flex: 1; min-width: 0; }
+.project-container .project-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; flex: 1; min-width: 0; }
 
 .project-media {
   position: relative;
   width: 280px;
-  aspect-ratio: 8 / 5;
+  aspect-ratio: 16 / 9;
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
   background: var(--code-bg);
 }
 
-.project-img-hover img,
-.project-img-hover-split img,
-.split-static {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 0.3s;
-}
-.project-img-hover img:last-child,
-.project-img-hover-split .hover-gif { opacity: 0; pointer-events: none; }
-.project-img-hover:hover img:first-child,
-.project-img-hover-split:hover .split-static { opacity: 0; }
-.project-img-hover:hover img:last-child,
-.project-img-hover-split:hover .hover-gif { opacity: 1; }
+.project-clip { display: block; width: 100%; height: 100%; object-fit: cover; }
+.project-body .project-credit { width: auto; font-size: 0.78rem; }
+.project-credit a { text-decoration: underline; text-underline-offset: 2px; }
 
 @media (max-width: 768px) {
   .about-hero { padding: 1rem 1rem 0; }
   .about-projects { padding: 0 1rem; }
   .about-rule { margin: 2rem 1rem; }
-  .project-container { flex-direction: column; align-items: stretch; gap: 1rem; margin-bottom: 2.2rem; }
+  .project-container { flex-direction: column; align-items: stretch; gap: 0.8rem; margin-bottom: 1.8rem; }
+  .project-container .project-body { flex: none; }
   .project-media { width: 100%; }
   .about-h3 { font-size: 1.4rem; }
 }

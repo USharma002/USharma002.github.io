@@ -30,14 +30,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .about h1 { font-size: 84px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
 .about .role { font: 400 25px/1.4 Lato, sans-serif; margin: 16px 0 18px; }
 .about .bio { font-size: 21px; line-height: 1.65; }
-.projects { inset: 46px 48px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 36px; color: #fff; }
-.projects h2 { font-size: 66px; line-height: 1; align-self: center; }
-.shot { display: block; position: relative; width: 100%; height: 176px; border: 6px solid #f3eee8; box-shadow: 0 5px 12px #0006; overflow: hidden; background: #111; }
-.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.shot .half { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.projects { inset: 46px 48px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 36px; color: #fff; }
+.projects h2 { font-size: 66px; line-height: 1; }
+.shot { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; border: 6px solid #f3eee8; box-shadow: 0 5px 12px #0006; overflow: hidden; background: #111; }
+.shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .projects h3 { font-size: 21px; line-height: 1.2; margin: 10px 0 3px; }
 .projects p { font-size: 11.5px; line-height: 1.5; }
-.links { display: flex; gap: 14px; font: 700 12px Lato, sans-serif; margin-top: 5px; }
+.links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font: 700 12px Lato, sans-serif; margin-top: 5px; }
+.credit { font-size: 10.5px; font-weight: 400; }
 .work { left: 80px; top: 60px; width: 1040px; color: #fff; }
 .work h2 { font-size: 66px; line-height: 1; margin-bottom: 30px; }
 .work ul { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 60px; }
@@ -90,14 +90,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
   .projects { inset: 76px auto auto 84px; width: 352px; display: block; }
   .projects h2, .work h2 { font-size: 42px; margin-bottom: 22px; }
-  .projects article { display: grid; grid-template-columns: 112px 1fr; column-gap: 16px; align-content: start; margin-bottom: 24px; }
-  .projects .shot { grid-row: 1 / 4; height: 112px; border-width: 4px; }
-  .projects .open .shot { grid-area: auto / 1 / auto / 3; height: 220px; margin-bottom: 12px; }
+  .projects h2 { margin-bottom: 14px; }
+  .projects article { display: grid; grid-template-columns: 112px 1fr; column-gap: 16px; align-content: start; margin-bottom: 14px; }
+  .projects .shot { grid-row: 1 / 4; height: 112px; aspect-ratio: auto; border-width: 4px; }
+  .projects .open .shot { grid-area: auto / 1 / auto / 3; height: auto; aspect-ratio: 16 / 9; margin-bottom: 8px; }
   .projects .open > :not(.shot) { grid-column: 1 / 3; }
   .projects h3 { font-size: 19px; margin: 0 0 3px; }
   .projects p { font-size: 14px; line-height: 1.45; }
+  .credit { font-size: 12px; }
   .links { font-size: 13.5px; }
-  .links { gap: 14px; }
+  .links { gap: 0 14px; }
   .links a { padding: 4px 0; white-space: nowrap; }
 
   .work { left: 764px; top: 76px; width: 352px; }
@@ -132,34 +134,34 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     <section class="panel projects">
       <div><h2>Projects</h2><a class="up" href="#">← Menu</a></div>
       <article id="futaba">
-        <button class="shot" data-anim="/images/about/futaba.webp" aria-label="Look at Futaba Renderer"><img src="/images/about/dragon-cbox.png" alt=""></button>
+        <button class="shot" data-clip="/images/about/projects/futaba.mp4" aria-label="Look at Futaba Renderer"><img src="/images/about/projects/futaba.jpg" alt=""></button>
         <h3>Futaba Renderer</h3>
-        <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX. It reads Mitsuba 3 scenes and checks each feature against Mitsuba 3.</p>
-        <div class="links"><a href="https://github.com/USharma002/futaba-renderer">GitHub</a><a href="https://usharma002.github.io/futaba-renderer/report.html">Documentation</a></div>
+        <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX. It reads Mitsuba 3 scenes and checks each feature against it.</p>
+        <div class="links"><a href="https://github.com/USharma002/futaba-renderer">GitHub</a><a href="https://usharma002.github.io/futaba-renderer/report.html">Documentation</a><span class="credit"><a href="https://disneyanimation.com/resources/clouds/">Cloud</a> © 2017 Disney (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Anor Londo © FromSoftware</span></div>
       </article>
       <article id="nabla">
-        <button class="shot" data-anim="/images/about/render_timelapse.gif" aria-label="Look at Nabla Renderer"><img src="/images/about/teapot_base.png" alt=""><img class="half" src="/images/about/teapot_fd_grad_x_shift_h_0.01.png" alt=""></button>
+        <button class="shot" data-clip="/images/about/projects/nabla.mp4" aria-label="Look at Nabla Renderer"><img src="/images/about/projects/nabla.jpg" alt=""></button>
         <h3>Nabla Renderer</h3>
         <p>A differentiable renderer in PyTorch, with automatic differentiation and physically based methods such as Path Replay Backpropagation.</p>
         <div class="links"><a href="https://github.com/USharma002/nabla-renderer">GitHub</a><a href="https://usharma002.github.io/nabla-renderer/">Documentation</a><a href="/posts/intro-to-differentiable-rendering">Blog post</a></div>
       </article>
       <article id="guiding">
-        <button class="shot" data-anim="/images/about/learning_pdf.webp" aria-label="Look at Neural Path Guiding"><img src="/images/about/neural_path_guiding.png" alt=""></button>
+        <button class="shot" data-clip="/images/about/projects/path-guiding.mp4" aria-label="Look at Neural Path Guiding"><img src="/images/about/projects/path-guiding.jpg" alt=""></button>
         <h3>Neural Path Guiding</h3>
         <p>A research framework for neural path guiding in Mitsuba 3, with PDF visualization, prototype integrators and spherical sensor tools.</p>
         <div class="links"><a href="https://github.com/USharma002/py-neural-path-guiding">GitHub</a><a href="/posts/neural-importance-sampling-path-tracing">Blog post</a></div>
       </article>
       <article id="scalar-field">
-        <button class="shot" data-anim="/images/about/volpath.webp" aria-label="Look at Scalar Field Reconstructor"><img src="/images/about/volpath.png" alt=""></button>
+        <button class="shot" data-clip="/images/about/projects/volpath.mp4" aria-label="Look at Scalar Field Reconstructor"><img src="/images/about/projects/volpath.jpg" alt=""></button>
         <h3>Scalar Field Reconstructor</h3>
         <p>Loads, visualizes and resamples scalar field point clouds, with interpolation, octree-based reconstruction and neural methods.</p>
-        <div class="links"><a href="https://github.com/USharma002/VolPath">GitHub</a></div>
+        <div class="links"><a href="https://github.com/USharma002/VolPath">GitHub</a><span class="credit">Data: <a href="https://www.tng-project.org/">IllustrisTNG</a></span></div>
       </article>
       <article id="vit">
-        <button class="shot" data-anim="/images/about/vit.webp" aria-label="Look at Vision Transformer Experiments"><img src="/images/transformer/attention_head_output.png" alt=""></button>
+        <button class="shot" data-clip="/images/about/projects/vit.mp4" aria-label="Look at Vision Transformer Experiments"><img src="/images/about/projects/vit.jpg" alt=""></button>
         <h3>Vision Transformer Experiments</h3>
         <p>Implementation and experiments with Vision Transformers for scene understanding.</p>
-        <div class="links"><a href="/posts/transformer-model/">Blog post</a></div>
+        <div class="links"><a href="/posts/transformer-model/">Blog post</a><span class="credit">Photos: <a href="https://cs.stanford.edu/~acoates/stl10/">STL-10</a></span></div>
       </article>
     </section>
   </div>
@@ -302,7 +304,7 @@ const views = {
   profile: { face: 'tall-front', x: -10, y: -10, width: 400, height: 720 },
   contact: { face: 'tall-front', x: -10, y: 330, width: 400, height: 380 },
   about: { face: 'back', x: 20, y: 0, width: 1160, height: 460 },
-  projects: { face: 'left', x: 0, y: 10, width: 1200, height: 640 },
+  projects: { face: 'left', x: 0, y: 14, width: 1200, height: 694 },
   experience: { face: 'right', x: 20, y: 10, width: 1160, height: 500 },
   awards: { face: 'tall-right', x: -30, y: -20, width: 380, height: 460 },
   skills: { face: 'short-left', x: -30, y: -20, width: 400, height: 440 },
@@ -413,10 +415,10 @@ function activatePanel(name) {
 }
 function playProjectAnimation(id) {
   for (const project of projects) {
-    const shot = $('.shot', project), animation = $('.anim', shot);
+    const shot = $('.shot', project), clip = $('video', shot);
     project.classList.toggle('open', project.id == id);
-    if (project.id != id) animation?.remove();
-    else if (!animation && !reducedMotion.matches) shot.insertAdjacentHTML('beforeend', `<img class="anim" src="${shot.dataset.anim}" alt="">`);
+    if (project.id != id) clip?.remove();
+    else if (!clip && !reducedMotion.matches) shot.insertAdjacentHTML('beforeend', `<video src="${shot.dataset.clip}" muted loop playsinline autoplay></video>`);
   }
 }
 
