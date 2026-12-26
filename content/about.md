@@ -32,7 +32,7 @@ summary: "about"
   <div class="bio-section">
     <h3 class="about-h3">About Me</h3>
     <p class="bio-text">
-      I work on rendering: physically based and differentiable rendering, path guiding, light transport and inverse graphics. I'm also learning piano and painting.
+      I work on rendering: physically based and differentiable rendering, path guiding, light transport and inverse graphics.
     </p>
     <div class="social-links">
       <a href="https://www.linkedin.com/in/utkarsh-sharma-83883a216/" class="social-icon linkedin-icon" aria-label="LinkedIn">
