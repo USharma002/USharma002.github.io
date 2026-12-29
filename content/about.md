@@ -80,7 +80,7 @@ summary: "about"
     <div class="project-body">
       <h4>Futaba Renderer</h4>
       <ul class="project-tags"><li>C++</li><li>CUDA</li><li>OptiX</li></ul>
-      <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX. It reads Mitsuba 3 scenes and checks each feature against it.</p>
+      <p>A physically based renderer in C++ and CUDA on NVIDIA OptiX, with volumetric path tracing, the Disney BSDF and many-light sampling, validated against Mitsuba 3.</p>
       <div class="about-project-actions">
         <a href="https://github.com/USharma002/futaba-renderer" class="about-project-action" target="_blank" rel="noopener">GitHub</a>
         <a href="https://usharma002.github.io/futaba-renderer/report.html" class="about-project-action" target="_blank" rel="noopener">Documentation</a>
